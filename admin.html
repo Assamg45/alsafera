@@ -1,0 +1,1562 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>لوحة الإدارة والعمليات | بوابة منطقة السفيرة الرقمية</title>
+  <link rel="icon" href="pwa/icon-1926e73.png" type="image/png">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="supabase-config.js"></script>
+  <style>
+    @font-face { font-family: "HayyakumAllah"; src: url("fonts/hayyakum-allah/HayyakumAllah-Regular.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+    @font-face { font-family: "HayyakumAllah"; src: url("fonts/hayyakum-allah/HayyakumAllah-Bold.woff2") format("woff2"); font-weight: 700; font-display: swap; }
+    :root {
+      --green-950: #072721;
+      --green-900: #07342f;
+      --green-800: #054239;
+      --green-600: #1b6b5d;
+      --green-100: #e7f1ef;
+      --gold: #B59B6B;
+      --gold-soft: #f5efe2;
+      --bg: #f6f5ef;
+      --card: #ffffff;
+      --ink: #161817;
+      --muted: #616765;
+      --line: #e4dfd2;
+      --danger: #b42318;
+      --danger-bg: #fef2f2;
+      --ok: #15803d;
+      --ok-bg: #ecfdf3;
+      --warn: #b45309;
+      --warn-bg: #fffbeb;
+      --radius: 14px;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: "HayyakumAllah", "Segoe UI", Tahoma, sans-serif; background: var(--bg); color: var(--ink); line-height: 1.6; min-height: 100vh; }
+    a { color: inherit; text-decoration: none; }
+    button, input, select, textarea { font: inherit; }
+
+    .login-wrap { min-height: 100vh; display: grid; place-items: center; padding: 20px; background: radial-gradient(circle at 50% 0%, #0d4a40 0%, var(--green-950) 70%); }
+    .login-card { width: 100%; max-width: 440px; background: var(--card); border-radius: 22px; padding: 32px 26px; box-shadow: 0 24px 60px rgba(0,0,0,.35); border: 1px solid rgba(181,155,107,.4); }
+    .login-logo { width: 92px; height: 92px; border-radius: 18px; margin: 0 auto 14px; display: block; box-shadow: 0 8px 20px rgba(7,39,33,.25); }
+    .login-card h1 { text-align: center; font-size: 22px; color: var(--green-950); }
+    .login-card .sub { text-align: center; color: var(--muted); font-size: 14px; margin: 4px 0 20px; }
+
+    .app { display: grid; grid-template-columns: 270px minmax(0, 1fr); min-height: 100vh; }
+    .sidebar { background: var(--green-950); color: #eef2f0; display: flex; flex-direction: column; padding: 18px 12px; position: sticky; top: 0; height: 100vh; overflow-y: auto; border-inline-end: 1px solid rgba(181,155,107,.22); }
+    .sb-brand { display: flex; align-items: center; gap: 11px; padding: 4px 8px 14px; border-bottom: 1px solid rgba(181,155,107,.22); margin-bottom: 12px; }
+    .sb-brand img { width: 44px; height: 44px; border-radius: 12px; border: 1px solid rgba(181,155,107,.4); }
+    .sb-brand strong { display: block; font-size: 14.5px; color: #fff; }
+    .sb-brand small { display: block; font-size: 12px; color: var(--gold); }
+    .nav-group-label { font-size: 11.5px; color: rgba(181,155,107,.85); font-weight: 700; padding: 10px 12px 4px; letter-spacing: .3px; }
+    .nav-list { display: grid; gap: 3px; }
+    .nav-btn { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; text-align: start; background: transparent; color: #d6e2df; border: 0; padding: 9px 12px; border-radius: 10px; cursor: pointer; font-size: 13.8px; font-weight: 600; transition: .15s; }
+    .nav-btn:hover { background: rgba(255,255,255,.08); color: #fff; }
+    .nav-btn.is-active { background: var(--gold); color: var(--green-950); }
+    .nav-badge { background: rgba(255,255,255,.16); color: #fff; border-radius: 999px; padding: 1px 7px; font-size: 11.5px; }
+    .nav-btn.is-active .nav-badge { background: var(--green-950); color: var(--gold); }
+    .sb-foot { margin-top: auto; padding-top: 14px; border-top: 1px solid rgba(181,155,107,.2); display: grid; gap: 7px; }
+
+    .main { padding: 22px 26px 48px; min-width: 0; }
+    .topbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 20px; padding-bottom: 14px; border-bottom: 1px solid var(--line); }
+    .topbar h2 { font-size: 22px; color: var(--green-950); }
+    .topbar-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); }
+    .pill { display: inline-flex; align-items: center; gap: 5px; padding: 3px 11px; border-radius: 999px; font-size: 12px; font-weight: 700; }
+    .pill-ok { background: var(--ok-bg); color: var(--ok); }
+    .pill-warn { background: var(--warn-bg); color: var(--warn); }
+    .pill-danger { background: var(--danger-bg); color: var(--danger); }
+    .pill-info { background: var(--green-100); color: var(--green-800); }
+
+    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin-bottom: 18px; }
+    .kpi { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px; border-top: 3px solid var(--gold); }
+    .kpi small { color: var(--muted); font-size: 12.5px; display: block; }
+    .kpi strong { font-size: 26px; color: var(--green-950); display: block; margin-top: 2px; }
+
+    .charts-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; margin-bottom: 18px; }
+    .panel { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px; margin-bottom: 16px; }
+    .panel-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
+    .panel-head h3 { font-size: 16.5px; color: var(--green-950); }
+
+    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 11px; }
+    .field-wrap { display: grid; gap: 4px; margin-bottom: 10px; }
+    .field-wrap label { font-size: 13px; font-weight: 700; color: var(--green-950); }
+    .inp { width: 100%; border: 1.5px solid var(--line); border-radius: 10px; padding: 8px 11px; background: #fff; font-size: 14px; }
+    .inp:focus { outline: none; border-color: var(--green-600); box-shadow: 0 0 0 3px rgba(27,107,93,.12); }
+    textarea.inp { min-height: 84px; resize: vertical; }
+    .chk-row { display: flex; align-items: center; gap: 8px; font-size: 13.8px; font-weight: 600; cursor: pointer; padding: 5px 0; }
+    .chk-row input { width: 17px; height: 17px; accent-color: var(--green-800); }
+
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; border: 0; border-radius: 10px; padding: 8px 14px; font-size: 13.5px; font-weight: 700; cursor: pointer; transition: .15s; white-space: nowrap; }
+    .btn:disabled { opacity: .6; cursor: not-allowed; }
+    .btn-primary { background: var(--green-800); color: #fff; }
+    .btn-primary:hover { background: var(--green-950); }
+    .btn-gold { background: var(--gold); color: var(--green-950); }
+    .btn-outline { background: #fff; color: var(--green-950); border: 1.5px solid var(--line); }
+    .btn-outline:hover { border-color: var(--gold); background: var(--gold-soft); }
+    .btn-danger { background: var(--danger-bg); color: var(--danger); }
+    .btn-sm { padding: 5px 10px; font-size: 12.5px; border-radius: 8px; }
+    .btn-block { width: 100%; }
+
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+    th, td { text-align: start; padding: 10px 9px; border-bottom: 1px solid var(--line); vertical-align: top; }
+    th { background: var(--gold-soft); color: var(--green-950); font-size: 12.5px; white-space: nowrap; }
+    tr:hover td { background: #faf9f5; }
+    .actions-cell { display: flex; flex-wrap: wrap; gap: 5px; }
+
+    .modal-bg { position: fixed; inset: 0; background: rgba(7,39,33,.65); display: none; place-items: center; padding: 16px; z-index: 100; overflow-y: auto; }
+    .modal-bg.is-open { display: grid; }
+    .modal { width: 100%; max-width: 650px; background: #fff; border-radius: 18px; padding: 22px; box-shadow: 0 24px 60px rgba(0,0,0,.35); max-height: 92vh; overflow-y: auto; }
+
+    .alert { padding: 10px 14px; border-radius: 10px; font-size: 13.5px; font-weight: 600; margin-bottom: 12px; }
+    .alert-err { background: var(--danger-bg); color: var(--danger); border: 1px solid #fecaca; }
+    .alert-warn { background: var(--warn-bg); color: var(--warn); border: 1px solid #fde68a; }
+    .toast { position: fixed; bottom: 20px; left: 20px; background: var(--green-950); color: #fff; padding: 12px 18px; border-radius: 12px; font-size: 14px; font-weight: 600; box-shadow: 0 12px 30px rgba(0,0,0,.3); z-index: 200; border-inline-start: 4px solid var(--gold); }
+
+    #admin-map-picker, #ops-complaints-map { height: 360px; border-radius: 12px; border: 1.5px solid var(--line); margin-bottom: 12px; z-index: 1; }
+    #ops-complaints-map { height: 480px; }
+    .tab-pane { display: none; }
+    .tab-pane.is-active { display: block; }
+    .mob-menu-btn { display: none; }
+
+    @media (max-width: 920px) {
+      .app { grid-template-columns: 1fr; }
+      .sidebar { position: fixed; inset-block: 0; inset-inline-end: 0; width: 270px; z-index: 90; transform: translateX(110%); transition: .25s; }
+      [dir="ltr"] .sidebar { transform: translateX(-110%); }
+      .sidebar.is-open { transform: translateX(0) !important; }
+      .mob-menu-btn { display: inline-flex; }
+      .main { padding: 14px; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Login View -->
+  <div id="login-view" class="login-wrap">
+    <div class="login-card">
+      <img src="brand/safira-logo.png" alt="منطقة السفيرة" class="login-logo">
+      <h1>لوحة إدارة وعمليات منطقة السفيرة</h1>
+      <p class="sub">Al-Safira District Operations &amp; Admin Dashboard</p>
+      <div id="config-warning" class="alert alert-warn" style="display:none">
+        تنبيه: يرجى وضع <code>SUPABASE_URL</code> و <code>SUPABASE_ANON_KEY</code> في ملف <code>supabase-config.js</code> أولاً.
+      </div>
+      <div id="login-err" class="alert alert-err" style="display:none"></div>
+      <form id="login-form">
+        <div class="field-wrap">
+          <label>البريد الإلكتروني / Email</label>
+          <input type="email" id="login-email" class="inp" required dir="ltr" placeholder="admin@alsafira.org">
+        </div>
+        <div class="field-wrap">
+          <label>كلمة المرور / Password</label>
+          <input type="password" id="login-pass" class="inp" required dir="ltr" placeholder="••••••••">
+        </div>
+        <button type="submit" id="login-btn" class="btn btn-primary btn-block" style="margin-top:6px">تسجيل الدخول / Sign In</button>
+      </form>
+      <div style="text-align:center;margin-top:16px">
+        <a href="index.html" style="font-size:13.5px;color:var(--green-600);font-weight:700">← العودة إلى بوابة منطقة السفيرة</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- App View -->
+  <div id="app-view" class="app" style="display:none">
+    <aside id="sidebar" class="sidebar">
+      <div class="sb-brand">
+        <img src="brand/safira-logo.png" alt="السفيرة">
+        <div>
+          <strong>إدارة منطقة السفيرة</strong>
+          <small id="role-badge-label">لوحة العمليات والإدارة</small>
+        </div>
+      </div>
+
+      <div class="nav-group-label">العمليات والتحليل</div>
+      <nav class="nav-list">
+        <button class="nav-btn is-active" data-tab="overview"><span>الإحصاءات والرسوم البيانية</span></button>
+        <button class="nav-btn" data-tab="opsmap"><span>خريطة البلاغات الحيّة (GIS)</span><span class="nav-badge" id="bdg-opsmap">0</span></button>
+        <button class="nav-btn" data-tab="complaints"><span>الشكاوى والتقارير (A4)</span><span class="nav-badge" id="bdg-complaints">0</span></button>
+        <button class="nav-btn" data-tab="proposals"><span>المقترحات والفعاليات</span><span class="nav-badge" id="bdg-proposals">0</span></button>
+      </nav>
+
+      <div class="nav-group-label">الخدمات اليومية والمحتوى</div>
+      <nav class="nav-list">
+        <button class="nav-btn" data-tab="news"><span>الأخبار والتعميمات</span><span class="nav-badge" id="bdg-news">0</span></button>
+        <button class="nav-btn" data-tab="utilities"><span>الكهرباء والمياه</span><span class="nav-badge" id="bdg-utilities">0</span></button>
+        <button class="nav-btn" data-tab="lostfound"><span>المفقودات والوثائق</span><span class="nav-badge" id="bdg-lostfound">0</span></button>
+        <button class="nav-btn" data-tab="pharmacies"><span>الصيدليات المناوبة</span><span class="nav-badge" id="bdg-pharmacies">0</span></button>
+        <button class="nav-btn" data-tab="emergency"><span>أرقام الطوارئ</span><span class="nav-badge" id="bdg-emergency">0</span></button>
+        <button class="nav-btn" data-tab="villages"><span>القرى والمخاتير</span><span class="nav-badge" id="bdg-villages">0</span></button>
+        <button class="nav-btn" data-tab="bakeries"><span>الأفران والمواصلات</span><span class="nav-badge" id="bdg-bakeries">0</span></button>
+        <button class="nav-btn" data-tab="faqs"><span>الأسئلة الشائعة</span><span class="nav-badge" id="bdg-faqs">0</span></button>
+      </nav>
+
+      <div class="nav-group-label">الخرائط والإعدادات</div>
+      <nav class="nav-list">
+        <button class="nav-btn" data-tab="markers"><span>نقاط الخريطة + استيراد QGIS/Excel</span><span class="nav-badge" id="bdg-markers">0</span></button>
+        <button class="nav-btn" data-tab="roles"><span>صلاحيات الموظفين</span></button>
+        <button class="nav-btn" data-tab="settings"><span>الإعدادات وتنبيهات تلغرام</span></button>
+      </nav>
+
+      <div class="sb-foot">
+        <a href="index.html" target="_blank" class="btn btn-gold btn-sm btn-block">معاينة الموقع العام ↗</a>
+        <button id="logout-btn" class="btn btn-outline btn-sm btn-block" style="background:transparent;color:#fff;border-color:rgba(255,255,255,.25)">تسجيل الخروج</button>
+      </div>
+    </aside>
+
+    <main class="main">
+      <div class="topbar">
+        <div style="display:flex;align-items:center;gap:10px">
+          <button class="btn btn-outline btn-sm mob-menu-btn" id="mob-menu">☰</button>
+          <h2 id="page-title">الإحصاءات والرسوم البيانية</h2>
+        </div>
+        <div class="topbar-meta">
+          <span class="pill pill-ok">● Supabase</span>
+          <span id="admin-email-label" dir="ltr"></span>
+          <button class="btn btn-outline btn-sm" id="adm-lang-toggle">EN</button>
+          <button class="btn btn-gold btn-sm" id="print-monthly-btn">طباعة التقرير الشهري A4</button>
+          <button class="btn btn-outline btn-sm" id="refresh-all-btn">تحديث</button>
+        </div>
+      </div>
+
+      <!-- TAB 1: Overview & Charts -->
+      <section class="tab-pane is-active" id="tab-overview">
+        <div class="kpi-grid">
+          <div class="kpi"><small>إجمالي الشكاوى</small><strong id="kpi-c-total">0</strong></div>
+          <div class="kpi"><small>شكاوى جديدة / خطيرة</small><strong id="kpi-c-new" style="color:var(--danger)">0</strong></div>
+          <div class="kpi"><small>نسبة الإنجاز والحل</small><strong id="kpi-c-rate" style="color:var(--ok)">0%</strong></div>
+          <div class="kpi"><small>متوسط تقييم المواطنين</small><strong id="kpi-c-stars" style="color:#988052">—</strong></div>
+          <div class="kpi"><small>المقترحات الواردة</small><strong id="kpi-p-total">0</strong></div>
+          <div class="kpi"><small>المفقودات المفتوحة</small><strong id="kpi-lf-total">0</strong></div>
+          <div class="kpi"><small>نقاط الخريطة (GIS)</small><strong id="kpi-m-total">0</strong></div>
+        </div>
+        <div class="charts-grid">
+          <div class="panel">
+            <div class="panel-head"><h3>توزيع الشكاوى حسب الحالة</h3></div>
+            <canvas id="chart-status" height="210"></canvas>
+          </div>
+          <div class="panel">
+            <div class="panel-head"><h3>الشكاوى حسب الجهة المختصة</h3></div>
+            <canvas id="chart-dept" height="210"></canvas>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="panel-head">
+            <h3>أحدث الشكاوى الواردة</h3>
+            <button class="btn btn-outline btn-sm" onclick="switchTab('complaints')">عرض كل الشكاوى</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>المرجع</th><th>الجهة</th><th>الاستعجال</th><th>الهاتف</th><th>الحالة</th><th>التقييم</th><th>التاريخ</th></tr></thead>
+              <tbody id="recent-complaints-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: Live Operations Complaints Map -->
+      <section class="tab-pane" id="tab-opsmap">
+        <div class="panel">
+          <div class="panel-head">
+            <h3>خريطة بلاغات غرفة العمليات — منطقة السفيرة</h3>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;font-size:12.5px">
+              <span class="pill pill-danger">● خطر على السلامة</span>
+              <span class="pill pill-warn">● مستعجلة</span>
+              <span class="pill pill-info">● عادية</span>
+              <span class="pill pill-ok">● تم الحل</span>
+            </div>
+          </div>
+          <div id="ops-complaints-map"></div>
+          <p style="font-size:13px;color:var(--muted)">انقر على أي دبوس شكوى لعرض التفاصيل وفتح نافذة الرد أو طباعة تقرير A4 مباشرة للورشة الميدانية.</p>
+        </div>
+      </section>
+
+      <!-- TAB 3: Complaints -->
+      <section class="tab-pane" id="tab-complaints">
+        <div class="panel">
+          <div class="panel-head">
+            <h3>إدارة الشكاوى والبلاغات</h3>
+            <div style="display:flex;gap:8px;flex-wrap:wrap">
+              <select id="filter-c-status" class="inp" style="width:auto;padding:5px 10px">
+                <option value="">كل الحالات</option>
+                <option value="new">جديدة</option>
+                <option value="in_review">قيد المراجعة</option>
+                <option value="in_progress">قيد المعالجة</option>
+                <option value="resolved">تم الحل</option>
+                <option value="rejected">مغلقة</option>
+              </select>
+              <button class="btn btn-gold btn-sm" id="export-complaints-csv">تصدير Excel (CSV)</button>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>المرجع</th><th>التفاصيل والجهة</th><th>الاستعجال</th><th>مقدّم الطلب</th><th>الحالة والتقييم</th><th>إجراءات</th></tr></thead>
+              <tbody id="complaints-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 4: Proposals -->
+      <section class="tab-pane" id="tab-proposals">
+        <div class="panel">
+          <div class="panel-head"><h3>مقترحات المشاريع والفعاليات</h3></div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>المرجع</th><th>النوع</th><th>العنوان والتفاصيل</th><th>مقدّم الطلب</th><th>الحالة</th><th>إجراءات</th></tr></thead>
+              <tbody id="proposals-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 5: News & Circulars (Bilingual) -->
+      <section class="tab-pane" id="tab-news">
+        <div class="panel">
+          <div class="panel-head"><h3 id="news-form-title">نشر خبر أو تعميم جديد (عربي / إنجليزي)</h3></div>
+          <form id="news-form">
+            <input type="hidden" id="news-id">
+            <div class="form-grid">
+              <div class="field-wrap"><label>العنوان (عربي) *</label><input id="news-title" class="inp" required></div>
+              <div class="field-wrap"><label>Title (English - Optional)</label><input id="news-title-en" class="inp" dir="ltr"></div>
+              <div class="field-wrap"><label>التصنيف</label><select id="news-type" class="inp"><option value="circular">تعميم رسمي</option><option value="news" selected>خبر</option><option value="article">مقال</option></select></div>
+              <div class="field-wrap"><label>تاريخ النشر</label><input id="news-date" type="date" class="inp"></div>
+            </div>
+            <div class="form-grid">
+              <div class="field-wrap"><label>ملخص (عربي)</label><input id="news-summary" class="inp"></div>
+              <div class="field-wrap"><label>Summary (English)</label><input id="news-summary-en" class="inp" dir="ltr"></div>
+            </div>
+            <div class="form-grid">
+              <div class="field-wrap"><label>النص الكامل (عربي) *</label><textarea id="news-body" class="inp" required></textarea></div>
+              <div class="field-wrap"><label>Full Body (English)</label><textarea id="news-body-en" class="inp" dir="ltr"></textarea></div>
+            </div>
+            <div class="form-grid">
+              <div class="field-wrap"><label>رفع صورة الغلاف</label><input id="news-file" type="file" accept="image/*" class="inp"></div>
+              <div class="field-wrap"><label>أو رابط صورة مباشر</label><input id="news-image-url" class="inp" dir="ltr"></div>
+            </div>
+            <label class="chk-row"><input type="checkbox" id="news-pinned"> تثبيت المنشور (يظهر في الشريط العلوي إذا كان تعميماً)</label>
+            <div style="display:flex;gap:8px;margin-top:8px">
+              <button type="submit" class="btn btn-primary" id="news-save-btn">حفظ ونشر</button>
+              <button type="button" class="btn btn-outline" id="news-reset-btn">تفريغ</button>
+            </div>
+          </form>
+        </div>
+        <div class="panel">
+          <div class="table-wrap"><table><thead><tr><th>العنوان</th><th>التصنيف</th><th>التاريخ</th><th>مثبّت</th><th>إجراءات</th></tr></thead><tbody id="news-list-body"></tbody></table></div>
+        </div>
+      </section>
+
+      <!-- TAB 6: Utilities (Electricity & Water) -->
+      <section class="tab-pane" id="tab-utilities">
+        <div class="panel">
+          <div class="panel-head"><h3>إدارة جدول تقنين الكهرباء وضخ المياه</h3></div>
+          <form id="util-form">
+            <input type="hidden" id="util-id">
+            <div class="form-grid">
+              <div class="field-wrap"><label>اسم الحي أو القرية (عربي) *</label><input id="util-area" class="inp" required placeholder="مركز السفيرة / تل عرن / خناصر"></div>
+              <div class="field-wrap"><label>Area Name (English)</label><input id="util-area-en" class="inp" dir="ltr"></div>
+              <div class="field-wrap"><label>النوع</label><select id="util-type" class="inp"><option value="electricity">كهرباء</option><option value="water">مياه</option></select></div>
+              <div class="field-wrap"><label>الحالة</label><input id="util-status" class="inp" value="مستقر"></div>
+            </div>
+            <div class="form-grid">
+              <div class="field-wrap"><label>الجدول وساعات التغذية (عربي) *</label><input id="util-sched" class="inp" required placeholder="التغذية: 12:00 ظهراً – 4:00 عصراً"></div>
+              <div class="field-wrap"><label>Schedule (English)</label><input id="util-sched-en" class="inp" dir="ltr"></div>
+              <div class="field-wrap"><label>ملاحظات</label><input id="util-notes" class="inp"></div>
+            </div>
+            <div style="display:flex;gap:8px"><button type="submit" class="btn btn-primary">حفظ الجدول</button><button type="button" class="btn btn-outline" id="util-reset-btn">تفريغ</button></div>
+          </form>
+        </div>
+        <div class="panel">
+          <div class="table-wrap"><table><thead><tr><th>الحي / القرية</th><th>النوع</th><th>الجدول</th><th>الحالة</th><th>إجراءات</th></tr></thead><tbody id="util-list-body"></tbody></table></div>
+        </div>
+      </section>
+
+      <!-- TAB 7: Lost & Found -->
+      <section class="tab-pane" id="tab-lostfound">
+        <div class="panel">
+          <div class="panel-head"><h3>إدارة المفقودات والوثائق (مديرية أمن السفيرة)</h3></div>
+          <form id="lf-form">
+            <input type="hidden" id="lf-id">
+            <div class="form-grid">
+              <div class="field-wrap"><label>النوع</label><select id="lf-type" class="inp"><option value="found">موجود (تم العثور عليه)</option><option value="lost">مفقود</option></select></div>
+              <div class="field-wrap"><label>العنوان (عربي) *</label><input id="lf-title" class="inp" required></div>
+              <div class="field-wrap"><label>Title (English)</label><input id="lf-title-en" class="inp" dir="ltr"></div>
+              <div class="field-wrap"><label>التصنيف</label><input id="lf-cat" class="inp" value="وثائق رسمية"></div>
+              <div class="field-wrap"><label>مكان العثور / الفقدان</label><input id="lf-loc" class="inp"></div>
+              <div class="field-wrap"><label>التاريخ</label><input id="lf-date" type="date" class="inp"></div>
+              <div class="field-wrap"><label>جهة الاستلام / التواصل</label><input id="lf-contact" class="inp" value="مديرية أمن السفيرة — مكتب المفقودات"></div>
+              <div class="field-wrap"><label>الحالة</label><select id="lf-status" class="inp"><option value="open">متاح للاستلام</option><option value="claimed">تم التسليم</option></select></div>
+            </div>
+            <div class="field-wrap"><label>الوصف والتفاصيل</label><textarea id="lf-desc" class="inp"></textarea></div>
+            <div class="field-wrap"><label>صورة (اختياري)</label><input id="lf-file" type="file" accept="image/*" class="inp"><input type="hidden" id="lf-img-url"></div>
+            <div style="display:flex;gap:8px"><button type="submit" class="btn btn-primary">حفظ السجل</button><button type="button" class="btn btn-outline" id="lf-reset-btn">تفريغ</button></div>
+          </form>
+        </div>
+        <div class="panel">
+          <div class="table-wrap"><table><thead><tr><th>النوع</th><th>العنوان</th><th>المكان</th><th>الحالة</th><th>إجراءات</th></tr></thead><tbody id="lf-list-body"></tbody></table></div>
+        </div>
+      </section>
+
+      <!-- TAB 8: Pharmacies -->
+      <section class="tab-pane" id="tab-pharmacies">
+        <div class="panel">
+          <div class="panel-head"><h3>إدارة الصيدليات المناوبة</h3></div>
+          <form id="ph-form">
+            <input type="hidden" id="ph-id">
+            <div class="form-grid">
+              <div class="field-wrap"><label>اسم الصيدلية (عربي) *</label><input id="ph-name" class="inp" required></div>
+              <div class="field-wrap"><label>Pharmacy Name (EN)</label><input id="ph-name-en" class="inp" dir="ltr"></div>
+              <div class="field-wrap"><label>العنوان *</label><input id="ph-address" class="inp" required></div>
+              <div class="field-wrap"><label>الهاتف</label><input id="ph-phone" class="inp" dir="ltr"></div>
+              <div class="field-wrap"><label>التاريخ</label><input id="ph-date" type="date" class="inp"></div>
+              <div class="field-wrap"><label>الساعات</label><input id="ph-hours" class="inp" value="تبدأ 9:00 مساءً حتى 8:00 صباحاً"></div>
+            </div>
+            <label class="chk-row"><input type="checkbox" id="ph-today" checked> مناوبة اليوم في الواجهة الرئيسية</label>
+            <div style="display:flex;gap:8px;margin-top:8px"><button type="submit" class="btn btn-primary">حفظ</button><button type="button" class="btn btn-outline" id="ph-reset-btn">تفريغ</button></div>
+          </form>
+        </div>
+        <div class="panel"><div class="table-wrap"><table><thead><tr><th>الصيدلية</th><th>العنوان</th><th>الهاتف</th><th>التاريخ</th><th>اليوم؟</th><th>إجراءات</th></tr></thead><tbody id="ph-list-body"></tbody></table></div></div>
+      </section>
+
+      <!-- TAB 9: Emergency Contacts -->
+      <section class="tab-pane" id="tab-emergency">
+        <div class="panel">
+          <div class="panel-head"><h3>إدارة أرقام الطوارئ</h3></div>
+          <form id="em-form">
+            <input type="hidden" id="em-id">
+            <div class="form-grid">
+              <div class="field-wrap"><label>الجهة (عربي) *</label><input id="em-title" class="inp" required></div>
+              <div class="field-wrap"><label>Entity (EN)</label><input id="em-title-en" class="inp" dir="ltr"></div>
+              <div class="field-wrap"><label>رقم الهاتف *</label><input id="em-phone" class="inp" required dir="ltr"></div>
+              <div class="field-wrap"><label>الترتيب</label><input id="em-sort" type="number" class="inp" value="10"></div>
+            </div>
+            <label class="chk-row"><input type="checkbox" id="em-wa" checked> تفعيل زر واتساب</label>
+            <div style="display:flex;gap:8px;margin-top:8px"><button type="submit" class="btn btn-primary">حفظ</button><button type="button" class="btn btn-outline" id="em-reset-btn">تفريغ</button></div>
+          </form>
+        </div>
+        <div class="panel"><div class="table-wrap"><table><thead><tr><th>ترتيب</th><th>الجهة</th><th>الرقم</th><th>واتساب</th><th>إجراءات</th></tr></thead><tbody id="em-list-body"></tbody></table></div></div>
+      </section>
+
+      <!-- TAB 10: Villages & Mukhtars -->
+      <section class="tab-pane" id="tab-villages">
+        <div class="panel">
+          <div class="panel-head"><h3>دليل القرى والبلدات والمخاتير — منطقة السفيرة</h3></div>
+          <form id="vil-form">
+            <input type="hidden" id="vil-id">
+            <div class="form-grid">
+              <div class="field-wrap"><label>اسم القرية / البلدة *</label><input id="vil-name" class="inp" required></div>
+              <div class="field-wrap"><label>Village Name (EN)</label><input id="vil-name-en" class="inp" dir="ltr"></div>
+              <div class="field-wrap"><label>الناحية</label><input id="vil-sub" class="inp" value="ناحية مركز السفيرة"></div>
+              <div class="field-wrap"><label>اسم المختار / اللجنة</label><input id="vil-mukhtar" class="inp"></div>
+              <div class="field-wrap"><label>رقم الهاتف</label><input id="vil-phone" class="inp" dir="ltr"></div>
+              <div class="field-wrap"><label>أقرب مركز خدمي</label><input id="vil-center" class="inp" value="مركز السفيرة"></div>
+            </div>
+            <div style="display:flex;gap:8px"><button type="submit" class="btn btn-primary">حفظ القرية</button><button type="button" class="btn btn-outline" id="vil-reset-btn">تفريغ</button></div>
+          </form>
+        </div>
+        <div class="panel"><div class="table-wrap"><table><thead><tr><th>القرية</th><th>الناحية</th><th>المختار</th><th>الهاتف</th><th>إجراءات</th></tr></thead><tbody id="vil-list-body"></tbody></table></div></div>
+      </section>
+
+      <!-- TAB 11: Bakeries & Transit -->
+      <section class="tab-pane" id="tab-bakeries">
+        <div class="panel">
+          <div class="panel-head"><h3>دليل الأفران والمواصلات (الكراجات)</h3></div>
+          <form id="bk-form">
+            <input type="hidden" id="bk-id">
+            <div class="form-grid">
+              <div class="field-wrap"><label>النوع</label><select id="bk-type" class="inp"><option value="bakery">فرن تمويني</option><option value="transit">خط مواصلات / كراج</option></select></div>
+              <div class="field-wrap"><label>الاسم (عربي) *</label><input id="bk-name" class="inp" required></div>
+              <div class="field-wrap"><label>Name (EN)</label><input id="bk-name-en" class="inp" dir="ltr"></div>
+              <div class="field-wrap"><label>الموقع أو خط السير *</label><input id="bk-loc" class="inp" required></div>
+              <div class="field-wrap"><label>ساعات العمل / الانطلاق *</label><input id="bk-hours" class="inp" required></div>
+              <div class="field-wrap"><label>الحالة</label><input id="bk-status" class="inp" value="يعمل"></div>
+              <div class="field-wrap"><label>ملاحظات / تعرفة</label><input id="bk-notes" class="inp"></div>
+              <div class="field-wrap"><label>هاتف (اختياري)</label><input id="bk-phone" class="inp" dir="ltr"></div>
+            </div>
+            <div style="display:flex;gap:8px"><button type="submit" class="btn btn-primary">حفظ</button><button type="button" class="btn btn-outline" id="bk-reset-btn">تفريغ</button></div>
+          </form>
+        </div>
+        <div class="panel"><div class="table-wrap"><table><thead><tr><th>النوع</th><th>الاسم</th><th>الموقع / الخط</th><th>المواعيد</th><th>إجراءات</th></tr></thead><tbody id="bk-list-body"></tbody></table></div></div>
+      </section>
+
+      <!-- TAB 12: FAQs -->
+      <section class="tab-pane" id="tab-faqs">
+        <div class="panel">
+          <div class="panel-head"><h3>إدارة الأسئلة الشائعة (عربي / إنجليزي)</h3></div>
+          <form id="faq-form">
+            <input type="hidden" id="faq-id">
+            <div class="form-grid">
+              <div class="field-wrap"><label>التصنيف</label><input id="faq-cat" class="inp" value="خدمات عامة"></div>
+              <div class="field-wrap"><label>الترتيب</label><input id="faq-sort" type="number" class="inp" value="10"></div>
+            </div>
+            <div class="form-grid">
+              <div class="field-wrap"><label>السؤال (عربي) *</label><input id="faq-qa" class="inp" required></div>
+              <div class="field-wrap"><label>Question (English)</label><input id="faq-qe" class="inp" dir="ltr"></div>
+            </div>
+            <div class="form-grid">
+              <div class="field-wrap"><label>الإجابة (عربي) *</label><textarea id="faq-aa" class="inp" required></textarea></div>
+              <div class="field-wrap"><label>Answer (English)</label><textarea id="faq-ae" class="inp" dir="ltr"></textarea></div>
+            </div>
+            <div style="display:flex;gap:8px"><button type="submit" class="btn btn-primary">حفظ السؤال</button><button type="button" class="btn btn-outline" id="faq-reset-btn">تفريغ</button></div>
+          </form>
+        </div>
+        <div class="panel"><div class="table-wrap"><table><thead><tr><th>التصنيف</th><th>السؤال</th><th>إجراءات</th></tr></thead><tbody id="faq-list-body"></tbody></table></div></div>
+      </section>
+
+      <!-- TAB 13: Map Markers + Excel/GeoJSON Batch Import -->
+      <section class="tab-pane" id="tab-markers">
+        <div class="panel" style="background:var(--gold-soft);border-color:var(--gold)">
+          <div class="panel-head">
+            <h3>استيراد دفعة نقاط من Excel (.xlsx / .csv) أو QGIS (.geojson)</h3>
+            <button type="button" class="btn btn-outline btn-sm" id="dl-excel-tpl">تحميل قالب Excel نموذجي</button>
+          </div>
+          <p style="font-size:13px;color:var(--green-950);margin-bottom:10px">
+            الأعمدة المدعومة في Excel/CSV: <code>name, name_en, category, lat, lng, color, phone, description</code> — أو ارفع ملف <code>.geojson</code> مصدّر مباشرة من QGIS (نظام إحداثيات WGS84).
+          </p>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+            <input type="file" id="batch-import-file" accept=".xlsx,.xls,.csv,.geojson,.json" class="inp" style="max-width:380px">
+            <button type="button" class="btn btn-primary" id="batch-import-btn">استيراد وحفظ في الخريطة</button>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head"><h3>إضافة / تعديل نقطة يدوياً على خريطة السفيرة</h3></div>
+          <div id="admin-map-picker"></div>
+          <form id="mk-form">
+            <input type="hidden" id="mk-id">
+            <div class="form-grid">
+              <div class="field-wrap"><label>الاسم (عربي) *</label><input id="mk-name" class="inp" required></div>
+              <div class="field-wrap"><label>Name (EN)</label><input id="mk-name-en" class="inp" dir="ltr"></div>
+              <div class="field-wrap"><label>التصنيف</label>
+                <select id="mk-cat" class="inp">
+                  <option value="دائرة حكومية">دائرة حكومية</option>
+                  <option value="أمن وطوارئ">أمن وطوارئ</option>
+                  <option value="مشفى أو مركز صحي">مشفى أو مركز صحي</option>
+                  <option value="صيدلية">صيدلية</option>
+                  <option value="مواصلات">مواصلات</option>
+                  <option value="خدمة عامة">خدمة عامة</option>
+                </select>
+              </div>
+              <div class="field-wrap"><label>لون الدبوس</label><input id="mk-color" type="color" class="inp" value="#072721" style="height:42px;padding:3px"></div>
+              <div class="field-wrap"><label>Latitude *</label><input id="mk-lat" type="number" step="any" class="inp" dir="ltr" required value="36.0769"></div>
+              <div class="field-wrap"><label>Longitude *</label><input id="mk-lng" type="number" step="any" class="inp" dir="ltr" required value="37.3725"></div>
+              <div class="field-wrap"><label>الهاتف</label><input id="mk-phone" class="inp" dir="ltr"></div>
+              <div class="field-wrap"><label>وصف مختصر</label><input id="mk-desc" class="inp"></div>
+            </div>
+            <div style="display:flex;gap:8px"><button type="submit" class="btn btn-primary">حفظ النقطة</button><button type="button" class="btn btn-outline" id="mk-reset-btn">تفريغ</button></div>
+          </form>
+        </div>
+        <div class="panel"><div class="table-wrap"><table><thead><tr><th>الاسم</th><th>التصنيف</th><th>الإحداثيات</th><th>الهاتف</th><th>إجراءات</th></tr></thead><tbody id="mk-list-body"></tbody></table></div></div>
+      </section>
+
+      <!-- TAB 14: Staff Roles (RBAC) -->
+      <section class="tab-pane" id="tab-roles">
+        <div class="panel">
+          <div class="panel-head"><h3>إدارة صلاحيات الموظفين والأدوار (RBAC)</h3></div>
+          <p style="font-size:13.5px;color:var(--muted);margin-bottom:12px">
+            أنشئ حساب الموظف أولاً في Supabase (Authentication → Users)، ثم أضف بريده هنا وحدّد صلاحيته لتقييد التبويبات المسموح له بإدارتها:
+          </p>
+          <form id="role-form">
+            <div class="form-grid">
+              <div class="field-wrap"><label>البريد الإلكتروني *</label><input id="rl-email" type="email" class="inp" dir="ltr" required></div>
+              <div class="field-wrap"><label>الاسم الكامل</label><input id="rl-name" class="inp"></div>
+              <div class="field-wrap"><label>الدور / الصلاحية</label>
+                <select id="rl-role" class="inp">
+                  <option value="super_admin">مشرف عام (كامل الصلاحيات)</option>
+                  <option value="ops_officer">ضابط عمليات (الشكاوى + خريطة العمليات + المفقودات + الطوارئ)</option>
+                  <option value="media_editor">محرر إعلامي (الأخبار والتعميمات + الأسئلة الشائعة)</option>
+                  <option value="municipality_officer">موظف بلدية وخدمات (الكهرباء والمياه + الأفران + القرى + الصيدليات + الخريطة)</option>
+                </select>
+              </div>
+            </div>
+            <button type="submit" class="btn btn-primary">حفظ الصلاحية</button>
+          </form>
+        </div>
+        <div class="panel"><div class="table-wrap"><table><thead><tr><th>الاسم</th><th>البريد الإلكتروني</th><th>الدور</th><th>إجراءات</th></tr></thead><tbody id="roles-list-body"></tbody></table></div></div>
+      </section>
+
+      <!-- TAB 15: Settings + Telegram Alerts -->
+      <section class="tab-pane" id="tab-settings">
+        <div class="panel">
+          <div class="panel-head"><h3>الإعدادات العامة والروابط الرسمية</h3></div>
+          <form id="settings-form">
+            <div class="form-grid">
+              <div class="field-wrap"><label>رابط فيسبوك</label><input id="set-fb" class="inp" dir="ltr"></div>
+              <div class="field-wrap"><label>رابط تلغرام</label><input id="set-tg" class="inp" dir="ltr"></div>
+              <div class="field-wrap"><label>رابط قناة واتساب</label><input id="set-wa" class="inp" dir="ltr"></div>
+              <div class="field-wrap"><label>رقم واتساب العمليات</label><input id="set-phone" class="inp" dir="ltr"></div>
+              <div class="field-wrap"><label>اسم مدير المنطقة / الإدارة</label><input id="set-dir-name" class="inp"></div>
+              <div class="field-wrap"><label>الصفة الوظيفية</label><input id="set-dir-role" class="inp"></div>
+              <div class="field-wrap"><label>رابط صورة المدير</label><input id="set-dir-photo" class="inp" dir="ltr"></div>
+              <div class="field-wrap"><label>رفع صورة المدير</label><input id="set-dir-file" type="file" accept="image/*" class="inp"></div>
+              <div class="field-wrap"><label>رابط المخطط التنظيمي (PDF)</label><input id="set-plan-pdf" class="inp" dir="ltr"></div>
+              <div class="field-wrap"><label>رابط صورة المخطط التنظيمي</label><input id="set-plan-img" class="inp" dir="ltr"></div>
+            </div>
+            <hr style="border:0;border-top:1px solid var(--line);margin:14px 0">
+            <h4 style="color:var(--green-950);margin-bottom:8px">تنبيهات غرفة العمليات عبر بوت تلغرام (Telegram Bot)</h4>
+            <div class="form-grid">
+              <div class="field-wrap"><label>Telegram Bot Token (من BotFather)</label><input id="set-tg-token" class="inp" dir="ltr" placeholder="123456:ABC-DEF..."></div>
+              <div class="field-wrap"><label>Telegram Chat / Group ID</label><input id="set-tg-chat" class="inp" dir="ltr" placeholder="-1001234567890"></div>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
+              <button type="submit" class="btn btn-primary">حفظ كافة الإعدادات</button>
+              <button type="button" class="btn btn-gold" id="test-tg-btn">إرسال رسالة تجريبية لتلغرام</button>
+            </div>
+          </form>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Reply Modal -->
+  <div id="reply-modal" class="modal-bg">
+    <div class="modal">
+      <div class="panel-head">
+        <h3 id="modal-title">معالجة الطلب</h3>
+        <div style="display:flex;gap:6px">
+          <button class="btn btn-gold btn-sm" id="modal-print-a4" style="display:none">طباعة تقرير A4</button>
+          <button class="btn btn-outline btn-sm" id="modal-close">إغلاق ✕</button>
+        </div>
+      </div>
+      <div id="modal-details" style="font-size:13.8px;margin-bottom:14px;background:var(--bg);padding:12px;border-radius:10px"></div>
+      <form id="modal-form">
+        <input type="hidden" id="modal-table">
+        <input type="hidden" id="modal-id">
+        <div class="field-wrap">
+          <label>تحديث الحالة</label>
+          <select id="modal-status" class="inp">
+            <option value="new">تم الاستلام (جديدة)</option>
+            <option value="in_review">قيد المراجعة</option>
+            <option value="in_progress">قيد المعالجة</option>
+            <option value="resolved">تم الحل والإغلاق</option>
+            <option value="rejected">معتذر عنه / مغلق</option>
+          </select>
+        </div>
+        <div class="field-wrap">
+          <label>رد الإدارة الرسمي (يظهر للمواطن في التتبّع)</label>
+          <textarea id="modal-reply" class="inp"></textarea>
+        </div>
+        <button type="submit" class="btn btn-primary btn-block">حفظ التحديث والرد</button>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    const cfg = window.PORTAL_CONFIG || {};
+    const configured = cfg.SUPABASE_URL && cfg.SUPABASE_ANON_KEY && !cfg.SUPABASE_URL.includes("YOUR-NEW-PROJECT-REF");
+    if (!configured) document.getElementById("config-warning").style.display = "block";
+    const sb = configured ? window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY) : null;
+
+    const esc = (s) => String(s ?? "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+    const ST_LABELS = { new: "جديدة", in_review: "قيد المراجعة", in_progress: "قيد المعالجة", resolved: "تم الحل", rejected: "مغلقة" };
+    const ST_PILL = { new: "pill-danger", in_review: "pill-warn", in_progress: "pill-info", resolved: "pill-ok", rejected: "pill-warn" };
+    const URG_LABELS = { normal: "عادية", urgent: "مستعجلة", critical: "خطر على السلامة" };
+    const TYPE_LABELS = { circular: "تعميم", news: "خبر", article: "مقال" };
+    const ROLE_TABS = {
+      super_admin: ["overview","opsmap","complaints","proposals","news","utilities","lostfound","pharmacies","emergency","villages","bakeries","faqs","markers","roles","settings"],
+      ops_officer: ["overview","opsmap","complaints","lostfound","emergency","markers"],
+      media_editor: ["overview","news","faqs"],
+      municipality_officer: ["overview","complaints","proposals","utilities","pharmacies","villages","bakeries","markers"]
+    };
+    const ROLE_NAMES = {
+      super_admin: "مشرف عام",
+      ops_officer: "ضابط عمليات",
+      media_editor: "محرر إعلامي",
+      municipality_officer: "بلدية وخدمات"
+    };
+
+    const STATE = {
+      user: null, role: "super_admin",
+      complaints: [], proposals: [], news: [], pharmacies: [], emergency: [],
+      markers: [], utilities: [], lostfound: [], villages: [], bakeries: [], faqs: [], roles: [], settings: {}
+    };
+    let pickerMap = null, pickerPin = null, opsMap = null, opsLayer = null, chartStatus = null, chartDept = null;
+
+    function toast(msg) {
+      document.querySelectorAll(".toast").forEach(e => e.remove());
+      const d = document.createElement("div");
+      d.className = "toast";
+      d.textContent = msg;
+      document.body.appendChild(d);
+      setTimeout(() => d.remove(), 3500);
+    }
+
+    // Dashboard AR/EN toggle
+    document.getElementById("adm-lang-toggle").addEventListener("click", () => {
+      const en = document.documentElement.lang !== "en";
+      document.documentElement.lang = en ? "en" : "ar";
+      document.documentElement.dir = en ? "ltr" : "rtl";
+      document.getElementById("adm-lang-toggle").textContent = en ? "العربية" : "EN";
+    });
+
+    window.switchTab = function(tab) {
+      document.querySelectorAll(".nav-btn").forEach(b => b.classList.toggle("is-active", b.dataset.tab === tab));
+      document.querySelectorAll(".tab-pane").forEach(p => p.classList.toggle("is-active", p.id === "tab-" + tab));
+      const activeBtn = document.querySelector(`.nav-btn[data-tab="${tab}"] span`);
+      if (activeBtn) document.getElementById("page-title").textContent = activeBtn.textContent;
+      document.getElementById("sidebar").classList.remove("is-open");
+      if (tab === "markers") setTimeout(initPickerMap, 120);
+      if (tab === "opsmap") setTimeout(renderOpsMap, 120);
+    };
+    document.querySelectorAll(".nav-btn").forEach(b => b.addEventListener("click", () => switchTab(b.dataset.tab)));
+    document.getElementById("mob-menu").addEventListener("click", () => document.getElementById("sidebar").classList.toggle("is-open"));
+
+    async function checkSession() {
+      if (!sb) return;
+      const { data: { session } } = await sb.auth.getSession();
+      if (session) showApp(session.user);
+      else showLogin();
+    }
+    function showLogin() {
+      document.getElementById("login-view").style.display = "grid";
+      document.getElementById("app-view").style.display = "none";
+    }
+    function showApp(user) {
+      STATE.user = user;
+      document.getElementById("login-view").style.display = "none";
+      document.getElementById("app-view").style.display = "grid";
+      document.getElementById("admin-email-label").textContent = user?.email || "";
+      loadAllData();
+    }
+
+    document.getElementById("login-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const errEl = document.getElementById("login-err");
+      errEl.style.display = "none";
+      if (!sb) { errEl.textContent = "أضف مفاتيح Supabase في supabase-config.js أولاً."; errEl.style.display = "block"; return; }
+      const btn = document.getElementById("login-btn");
+      btn.disabled = true;
+      const { data, error } = await sb.auth.signInWithPassword({
+        email: document.getElementById("login-email").value.trim(),
+        password: document.getElementById("login-pass").value
+      });
+      btn.disabled = false;
+      if (error) { errEl.textContent = "بيانات الدخول غير صحيحة: " + error.message; errEl.style.display = "block"; return; }
+      showApp(data.user);
+    });
+    document.getElementById("logout-btn").addEventListener("click", async () => { if (sb) await sb.auth.signOut(); showLogin(); });
+    document.getElementById("refresh-all-btn").addEventListener("click", () => loadAllData(true));
+
+    function applyRoleVisibility() {
+      const email = (STATE.user?.email || "").toLowerCase();
+      const match = STATE.roles.find(r => r.email.toLowerCase() === email && r.is_active);
+      STATE.role = match ? match.role : "super_admin";
+      document.getElementById("role-badge-label").textContent = ROLE_NAMES[STATE.role] || "لوحة الإدارة";
+      const allowed = ROLE_TABS[STATE.role] || ROLE_TABS.super_admin;
+      document.querySelectorAll(".nav-btn").forEach(b => {
+        b.style.display = allowed.includes(b.dataset.tab) ? "flex" : "none";
+      });
+    }
+
+    async function loadAllData(showMsg) {
+      if (!sb) return;
+      const res = await Promise.all([
+        sb.from("complaints").select("*").order("created_at", { ascending: false }),
+        sb.from("proposals").select("*").order("created_at", { ascending: false }),
+        sb.from("news_posts").select("*").order("is_pinned", { ascending: false }).order("published_at", { ascending: false }),
+        sb.from("pharmacies").select("*").order("is_on_duty_today", { ascending: false }).order("shift_date"),
+        sb.from("emergency_contacts").select("*").order("sort_order"),
+        sb.from("map_markers").select("*").order("id"),
+        sb.from("utility_schedules").select("*").order("utility_type").order("id"),
+        sb.from("lost_found").select("*").order("created_at", { ascending: false }),
+        sb.from("villages_mukhtars").select("*").order("subdistrict").order("village_name"),
+        sb.from("bakeries_transit").select("*").order("entry_type").order("id"),
+        sb.from("faqs").select("*").order("sort_order"),
+        sb.from("user_roles").select("*").order("id"),
+        sb.from("site_settings").select("*")
+      ]);
+      STATE.complaints = res[0].data || [];
+      STATE.proposals = res[1].data || [];
+      STATE.news = res[2].data || [];
+      STATE.pharmacies = res[3].data || [];
+      STATE.emergency = res[4].data || [];
+      STATE.markers = res[5].data || [];
+      STATE.utilities = res[6].data || [];
+      STATE.lostfound = res[7].data || [];
+      STATE.villages = res[8].data || [];
+      STATE.bakeries = res[9].data || [];
+      STATE.faqs = res[10].data || [];
+      STATE.roles = res[11].data || [];
+      STATE.settings = {};
+      (res[12].data || []).forEach(r => STATE.settings[r.key] = r.value);
+
+      applyRoleVisibility();
+      renderOverview();
+      renderComplaints();
+      renderProposals();
+      renderNews();
+      renderUtilities();
+      renderLostFound();
+      renderPharmacies();
+      renderEmergency();
+      renderVillages();
+      renderBakeries();
+      renderFaqs();
+      renderMarkers();
+      renderRoles();
+      renderSettings();
+      if (showMsg) toast("تم تحديث كافة الجداول ✓");
+    }
+
+    function renderOverview() {
+      const c = STATE.complaints;
+      const newC = c.filter(x => x.status === "new" || x.urgency === "critical").length;
+      const resC = c.filter(x => x.status === "resolved").length;
+      const rate = c.length ? Math.round((resC / c.length) * 100) : 0;
+      const rated = c.filter(x => x.rating);
+      const avgStars = rated.length ? (rated.reduce((s, x) => s + Number(x.rating), 0) / rated.length).toFixed(1) + " ★" : "—";
+      const geoC = c.filter(x => x.latitude && x.longitude).length;
+
+      document.getElementById("kpi-c-total").textContent = c.length;
+      document.getElementById("kpi-c-new").textContent = newC;
+      document.getElementById("kpi-c-rate").textContent = rate + "%";
+      document.getElementById("kpi-c-stars").textContent = avgStars;
+      document.getElementById("kpi-p-total").textContent = STATE.proposals.length;
+      document.getElementById("kpi-lf-total").textContent = STATE.lostfound.filter(x => x.status === "open").length;
+      document.getElementById("kpi-m-total").textContent = STATE.markers.length;
+
+      document.getElementById("bdg-opsmap").textContent = geoC;
+      document.getElementById("bdg-complaints").textContent = c.filter(x => x.status === "new").length || c.length;
+      document.getElementById("bdg-proposals").textContent = STATE.proposals.length;
+      document.getElementById("bdg-news").textContent = STATE.news.length;
+      document.getElementById("bdg-utilities").textContent = STATE.utilities.length;
+      document.getElementById("bdg-lostfound").textContent = STATE.lostfound.length;
+      document.getElementById("bdg-pharmacies").textContent = STATE.pharmacies.length;
+      document.getElementById("bdg-emergency").textContent = STATE.emergency.length;
+      document.getElementById("bdg-villages").textContent = STATE.villages.length;
+      document.getElementById("bdg-bakeries").textContent = STATE.bakeries.length;
+      document.getElementById("bdg-faqs").textContent = STATE.faqs.length;
+      document.getElementById("bdg-markers").textContent = STATE.markers.length;
+
+      const tb = document.getElementById("recent-complaints-body");
+      tb.innerHTML = c.length
+        ? c.slice(0, 6).map(x => `<tr><td><b dir="ltr">${esc(x.ref_code)}</b></td><td>${esc(x.department)}</td><td>${esc(URG_LABELS[x.urgency]||x.urgency)}</td><td dir="ltr">${esc(x.phone)}</td><td><span class="pill ${ST_PILL[x.status]}">${esc(ST_LABELS[x.status])}</span></td><td>${x.rating ? "★".repeat(x.rating) : "—"}</td><td>${new Date(x.created_at).toLocaleDateString("ar-SY")}</td></tr>`).join("")
+        : `<tr><td colspan="7">لا توجد شكاوى واردة حتى الآن.</td></tr>`;
+
+      // Chart.js Analytics
+      if (typeof Chart !== "undefined") {
+        const stCounts = ["new","in_review","in_progress","resolved","rejected"].map(k => c.filter(x => x.status === k).length);
+        if (chartStatus) chartStatus.destroy();
+        chartStatus = new Chart(document.getElementById("chart-status"), {
+          type: "doughnut",
+          data: {
+            labels: ["جديدة","قيد المراجعة","قيد المعالجة","تم الحل","مغلقة"],
+            datasets: [{ data: stCounts, backgroundColor: ["#b42318","#d97706","#1b6b5d","#15803d","#64748b"] }]
+          },
+          options: { responsive: true, plugins: { legend: { position: "bottom" } } }
+        });
+
+        const deptMap = {};
+        c.forEach(x => { const d = x.department || "غير محدد"; deptMap[d] = (deptMap[d] || 0) + 1; });
+        if (chartDept) chartDept.destroy();
+        chartDept = new Chart(document.getElementById("chart-dept"), {
+          type: "bar",
+          data: {
+            labels: Object.keys(deptMap).length ? Object.keys(deptMap) : ["لا بيانات"],
+            datasets: [{ label: "عدد الشكاوى", data: Object.keys(deptMap).length ? Object.values(deptMap) : [0], backgroundColor: "#072721", borderRadius: 6 }]
+          },
+          options: { responsive: true, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } }
+        });
+      }
+    }
+
+    // Live Operations Complaints Map
+    function renderOpsMap() {
+      const el = document.getElementById("ops-complaints-map");
+      if (!el || typeof L === "undefined") return;
+      if (!opsMap) {
+        opsMap = L.map(el).setView(cfg.MAP_CENTER || [36.0769, 37.3725], 13);
+        L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { attribution: "&copy; OpenStreetMap" }).addTo(opsMap);
+        opsLayer = L.layerGroup().addTo(opsMap);
+      } else {
+        opsMap.invalidateSize();
+        opsLayer.clearLayers();
+      }
+      const bounds = [];
+      STATE.complaints.filter(c => c.latitude && c.longitude).forEach(c => {
+        const col = c.status === "resolved" ? "#15803d" : c.urgency === "critical" ? "#b42318" : c.urgency === "urgent" ? "#d97706" : "#072721";
+        const icon = L.divIcon({
+          className: "ops-pin",
+          html: `<div style="width:20px;height:20px;border-radius:50%;background:${col};border:3px solid #fff;box-shadow:0 2px 10px rgba(0,0,0,.4)"></div>`,
+          iconSize: [20,20], iconAnchor: [10,10]
+        });
+        const pop = `<div style="direction:rtl;text-align:right;min-width:210px">
+          <strong dir="ltr">${esc(c.ref_code)}</strong> — <b>${esc(c.department)}</b><br>
+          <span style="font-size:12px;color:#555">${esc(c.description.slice(0,110))}</span><br>
+          <div style="margin-top:8px;display:flex;gap:6px">
+            <button class="btn btn-primary btn-sm" onclick="openReplyModal('complaints',${c.id})">عرض ورد</button>
+            <button class="btn btn-gold btn-sm" onclick="printComplaintA4(${c.id})">طباعة A4</button>
+          </div>
+        </div>`;
+        L.marker([c.latitude, c.longitude], { icon }).addTo(opsLayer).bindPopup(pop);
+        bounds.push([c.latitude, c.longitude]);
+      });
+      if (bounds.length) opsMap.fitBounds(bounds, { padding: [35,35], maxZoom: 15 });
+    }
+
+    // Printable Official A4 Report (per complaint)
+    window.printComplaintA4 = function(id) {
+      const c = STATE.complaints.find(x => x.id === id);
+      if (!c) return;
+      const win = window.open("", "_blank");
+      win.document.write(`<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>تقرير شكوى ${esc(c.ref_code)}</title><style>
+        @page{size:A4;margin:16mm} body{font-family:Tahoma,Arial,sans-serif;color:#111;line-height:1.7}
+        .hdr{display:flex;align-items:center;justify-content:space-between;border-bottom:3px solid #B59B6B;padding-bottom:12px;margin-bottom:18px;background:#072721;color:#fff;padding:16px 20px;border-radius:10px}
+        .hdr img{width:64px;height:64px;border-radius:10px}
+        .grid{width:100%;border-collapse:collapse;margin:14px 0} .grid th,.grid td{border:1px solid #d4cfc2;padding:9px 12px;text-align:right;font-size:13.5px}
+        .grid th{background:#f5efe2;color:#072721;width:24%}
+        .box{border:1px solid #d4cfc2;border-radius:8px;padding:12px 14px;margin:12px 0;background:#faf9f5}
+        .sigs{display:flex;justify-content:space-between;margin-top:46px;font-weight:700;font-size:13.5px}
+      </style></head><body>
+        <div class="hdr">
+          <div><div style="font-size:12px;color:#d8c294">الجمهورية العربية السورية — محافظة حلب</div><div style="font-size:19px;font-weight:700">إدارة منطقة السفيرة — مكتب العمليات والشكاوى</div><div style="font-size:13px;color:#edebe0">بطاقة إحالة ومعالجة شكوى رسمية</div></div>
+          <img src="${location.origin + location.pathname.replace('admin.html','')}brand/safira-logo.png" alt="">
+        </div>
+        <table class="grid">
+          <tr><th>الرقم المرجعي</th><td dir="ltr" style="font-weight:700">${esc(c.ref_code)}</td><th>تاريخ التقديم</th><td>${new Date(c.created_at).toLocaleString("ar-SY")}</td></tr>
+          <tr><th>الجهة المختصة</th><td>${esc(c.department)}</td><th>درجة الاستعجال</th><td>${esc(URG_LABELS[c.urgency]||c.urgency)}</td></tr>
+          <tr><th>مقدّم الطلب</th><td>${esc(c.citizen_name || "غير مذكور")}</td><th>رقم الهاتف</th><td dir="ltr">${esc(c.phone)}</td></tr>
+          <tr><th>العنوان</th><td>${esc(c.address || "—")}</td><th>الإحداثيات (GIS)</th><td dir="ltr">${c.latitude ? `${c.latitude}, ${c.longitude}` : "—"}</td></tr>
+          <tr><th>الحالة الحالية</th><td>${esc(ST_LABELS[c.status]||c.status)}</td><th>تقييم المواطن</th><td>${c.rating ? c.rating + " / 5" : "—"}</td></tr>
+        </table>
+        <div class="box"><strong>وصف الشكوى:</strong><p style="margin-top:6px;white-space:pre-wrap">${esc(c.description)}</p></div>
+        ${c.admin_reply ? `<div class="box"><strong>الإجراء المتخذ / رد الإدارة:</strong><p style="margin-top:6px;white-space:pre-wrap">${esc(c.admin_reply)}</p></div>` : ""}
+        ${c.image_url ? `<div style="text-align:center;margin:14px 0"><img src="${esc(c.image_url)}" style="max-height:240px;border-radius:8px;border:1px solid #ccc"></div>` : ""}
+        <div class="sigs"><div>مسؤول مكتب العمليات<br><br>......................</div><div>رئيس الورشة / الجهة المنفذة<br><br>......................</div><div>مدير منطقة السفيرة<br><br>......................</div></div>
+        <script>window.onload=()=>window.print();<\/script></body></html>`);
+      win.document.close();
+    };
+
+    // Printable Monthly Statistical A4 Report
+    document.getElementById("print-monthly-btn").addEventListener("click", () => {
+      const c = STATE.complaints;
+      const byStatus = Object.keys(ST_LABELS).map(k => `<tr><td>${ST_LABELS[k]}</td><td>${c.filter(x=>x.status===k).length}</td></tr>`).join("");
+      const win = window.open("", "_blank");
+      win.document.write(`<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>التقرير الإحصائي - منطقة السفيرة</title><style>
+        @page{size:A4;margin:16mm} body{font-family:Tahoma,Arial,sans-serif;color:#111;line-height:1.7}
+        .hdr{background:#072721;color:#fff;padding:16px 20px;border-radius:10px;border-bottom:4px solid #B59B6B;margin-bottom:18px}
+        table{width:100%;border-collapse:collapse;margin:14px 0} th,td{border:1px solid #d4cfc2;padding:9px;text-align:right;font-size:13.5px}
+        th{background:#f5efe2;color:#072721}
+      </style></head><body>
+        <div class="hdr"><div style="color:#d8c294;font-size:12px">الجمهورية العربية السورية — محافظة حلب</div><h2 style="margin:4px 0">التقرير الإحصائي الشامل لبوابة منطقة السفيرة الرقمية</h2><div style="font-size:12.5px">تاريخ الإصدار: ${new Date().toLocaleDateString("ar-SY")}</div></div>
+        <h3>ملخص المؤشرات العامة</h3>
+        <table><tr><th>إجمالي الشكاوى</th><th>المقترحات</th><th>الأخبار والتعميمات</th><th>المفقودات</th><th>نقاط الخريطة</th><th>القرى المسجّلة</th></tr>
+        <tr><td>${c.length}</td><td>${STATE.proposals.length}</td><td>${STATE.news.length}</td><td>${STATE.lostfound.length}</td><td>${STATE.markers.length}</td><td>${STATE.villages.length}</td></tr></table>
+        <h3>توزيع الشكاوى حسب الحالة</h3>
+        <table><tr><th>الحالة</th><th>العدد</th></tr>${byStatus}</table>
+        <script>window.onload=()=>window.print();<\/script></body></html>`);
+      win.document.close();
+    });
+
+    function renderComplaints() {
+      const flt = document.getElementById("filter-c-status").value;
+      const items = flt ? STATE.complaints.filter(x => x.status === flt) : STATE.complaints;
+      const tb = document.getElementById("complaints-body");
+      tb.innerHTML = items.length ? items.map(c => `<tr>
+        <td><b dir="ltr">${esc(c.ref_code)}</b><br><small style="color:var(--muted)">${new Date(c.created_at).toLocaleString("ar-SY")}</small></td>
+        <td><strong>${esc(c.department)}</strong><div style="font-size:12.8px;color:#444">${esc(c.description.slice(0,130))}</div>${c.address?`<small style="color:var(--muted)">${esc(c.address)}</small>`:""}</td>
+        <td><span class="pill ${c.urgency==='critical'?'pill-danger':c.urgency==='urgent'?'pill-warn':'pill-info'}">${esc(URG_LABELS[c.urgency]||c.urgency)}</span></td>
+        <td>${esc(c.citizen_name||"—")}<br><a href="tel:${esc(c.phone)}" dir="ltr" style="color:var(--green-600);font-weight:700">${esc(c.phone)}</a></td>
+        <td><span class="pill ${ST_PILL[c.status]}">${esc(ST_LABELS[c.status])}</span>${c.rating?`<div style="color:#B59B6B;font-size:13px;margin-top:3px">${"★".repeat(c.rating)} (${c.rating}/5)</div>`:""}</td>
+        <td class="actions-cell">
+          <button class="btn btn-primary btn-sm" onclick="openReplyModal('complaints',${c.id})">رد</button>
+          <button class="btn btn-gold btn-sm" onclick="printComplaintA4(${c.id})">A4</button>
+          <button class="btn btn-danger btn-sm" onclick="delRow('complaints',${c.id})">حذف</button>
+        </td>
+      </tr>`).join("") : `<tr><td colspan="6">لا توجد شكاوى.</td></tr>`;
+    }
+    document.getElementById("filter-c-status").addEventListener("change", renderComplaints);
+    document.getElementById("export-complaints-csv").addEventListener("click", () => {
+      const h = ["المرجع","الجهة","الاستعجال","الحالة","الاسم","الهاتف","العنوان","Lat","Lng","الوصف","الرد","التقييم","التاريخ"];
+      const rows = STATE.complaints.map(c => [c.ref_code,c.department,URG_LABELS[c.urgency],ST_LABELS[c.status],c.citizen_name,c.phone,c.address,c.latitude,c.longitude,c.description,c.admin_reply,c.rating||"",c.created_at]);
+      const csv = "\uFEFF" + [h, ...rows].map(r => r.map(v => `"${String(v??"").replace(/"/g,'""')}"`).join(",")).join("\n");
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8;" }));
+      a.download = `alsafira_complaints_${new Date().toISOString().slice(0,10)}.csv`;
+      a.click();
+    });
+
+    function renderProposals() {
+      const tb = document.getElementById("proposals-body");
+      tb.innerHTML = STATE.proposals.length ? STATE.proposals.map(p => `<tr>
+        <td><b dir="ltr">${esc(p.ref_code)}</b></td>
+        <td><span class="pill pill-info">${p.proposal_type==="event"?"فعالية":"مشروع"}</span></td>
+        <td><strong>${esc(p.title)}</strong><div style="font-size:12.5px;color:#444">${esc(p.description.slice(0,120))}</div></td>
+        <td>${esc(p.citizen_name)}<br><span dir="ltr">${esc(p.phone)}</span></td>
+        <td><span class="pill ${ST_PILL[p.status]}">${esc(ST_LABELS[p.status])}</span></td>
+        <td class="actions-cell"><button class="btn btn-primary btn-sm" onclick="openReplyModal('proposals',${p.id})">رد</button><button class="btn btn-danger btn-sm" onclick="delRow('proposals',${p.id})">حذف</button></td>
+      </tr>`).join("") : `<tr><td colspan="6">لا توجد مقترحات.</td></tr>`;
+    }
+
+    window.openReplyModal = function(table, id) {
+      const item = (table === "complaints" ? STATE.complaints : STATE.proposals).find(x => x.id === id);
+      if (!item) return;
+      document.getElementById("modal-table").value = table;
+      document.getElementById("modal-id").value = id;
+      document.getElementById("modal-title").textContent = `معالجة الطلب ${item.ref_code}`;
+      document.getElementById("modal-status").value = item.status || "new";
+      document.getElementById("modal-reply").value = item.admin_reply || "";
+      const pBtn = document.getElementById("modal-print-a4");
+      pBtn.style.display = table === "complaints" ? "inline-flex" : "none";
+      pBtn.onclick = () => printComplaintA4(id);
+      let det = `<div><strong>المرجع:</strong> <bdi dir="ltr">${esc(item.ref_code)}</bdi> | <strong>الهاتف:</strong> <bdi dir="ltr">${esc(item.phone)}</bdi></div>`;
+      if (table === "complaints") {
+        if (item.latitude && item.longitude) det += `<div><a href="https://www.google.com/maps?q=${item.latitude},${item.longitude}" target="_blank" style="color:var(--green-600);font-weight:700;text-decoration:underline">📍 فتح الموقع على خرائط Google (${item.latitude}, ${item.longitude})</a></div>`;
+        if (item.rating) det += `<div style="margin-top:4px;color:#8c7548;font-weight:700">تقييم المواطن: ${"★".repeat(item.rating)} (${item.rating}/5) ${item.rating_note ? "— " + esc(item.rating_note) : ""}</div>`;
+        if (item.image_url) det += `<div style="margin-top:8px"><a href="${esc(item.image_url)}" target="_blank"><img src="${esc(item.image_url)}" style="max-height:170px;border-radius:10px"></a></div>`;
+      }
+      det += `<div style="margin-top:8px;white-space:pre-wrap"><strong>التفاصيل:</strong>\n${esc(item.description)}</div>`;
+      document.getElementById("modal-details").innerHTML = det;
+      document.getElementById("reply-modal").classList.add("is-open");
+    };
+    document.getElementById("modal-close").addEventListener("click", () => document.getElementById("reply-modal").classList.remove("is-open"));
+    document.getElementById("modal-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const table = document.getElementById("modal-table").value;
+      const id = Number(document.getElementById("modal-id").value);
+      const { error } = await sb.from(table).update({
+        status: document.getElementById("modal-status").value,
+        admin_reply: document.getElementById("modal-reply").value.trim(),
+        updated_at: new Date().toISOString()
+      }).eq("id", id);
+      if (error) return alert("خطأ: " + error.message);
+      document.getElementById("reply-modal").classList.remove("is-open");
+      toast("تم حفظ التحديث والرد ✓");
+      loadAllData();
+    });
+
+    async function uploadMedia(folder, file) {
+      const ext = (file.name.split(".").pop() || "jpg").toLowerCase().replace(/[^a-z0-9]/g, "");
+      const path = `${folder}/${Date.now()}-${Math.random().toString(36).slice(2,7)}.${ext||"jpg"}`;
+      const { error } = await sb.storage.from("portal-media").upload(path, file, { upsert: true });
+      if (error) throw error;
+      return sb.storage.from("portal-media").getPublicUrl(path).data.publicUrl;
+    }
+
+    // News CRUD
+    function renderNews() {
+      document.getElementById("news-list-body").innerHTML = STATE.news.map(n => `<tr>
+        <td><strong>${esc(n.title)}</strong>${n.title_en?`<br><small dir="ltr" style="color:var(--muted)">${esc(n.title_en)}</small>`:""}</td>
+        <td><span class="pill pill-info">${esc(TYPE_LABELS[n.type]||n.type)}</span></td>
+        <td>${esc(n.published_at)}</td><td>${n.is_pinned?"✓":"—"}</td>
+        <td class="actions-cell"><button class="btn btn-outline btn-sm" onclick="editNews(${n.id})">تعديل</button><button class="btn btn-danger btn-sm" onclick="delRow('news_posts',${n.id})">حذف</button></td>
+      </tr>`).join("") || `<tr><td colspan="5">لا توجد منشورات.</td></tr>`;
+    }
+    window.editNews = (id) => {
+      const n = STATE.news.find(x => x.id === id); if (!n) return;
+      document.getElementById("news-id").value = n.id;
+      document.getElementById("news-title").value = n.title;
+      document.getElementById("news-title-en").value = n.title_en || "";
+      document.getElementById("news-type").value = n.type;
+      document.getElementById("news-date").value = n.published_at || "";
+      document.getElementById("news-summary").value = n.summary || "";
+      document.getElementById("news-summary-en").value = n.summary_en || "";
+      document.getElementById("news-body").value = n.body || "";
+      document.getElementById("news-body-en").value = n.body_en || "";
+      document.getElementById("news-image-url").value = n.image_url || "";
+      document.getElementById("news-pinned").checked = !!n.is_pinned;
+    };
+    document.getElementById("news-date").value = new Date().toISOString().slice(0,10);
+    document.getElementById("news-reset-btn").addEventListener("click", () => { document.getElementById("news-form").reset(); document.getElementById("news-id").value = ""; document.getElementById("news-date").value = new Date().toISOString().slice(0,10); });
+    document.getElementById("news-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      try {
+        let img = document.getElementById("news-image-url").value.trim();
+        const f = document.getElementById("news-file").files[0];
+        if (f) img = await uploadMedia("news", f);
+        const payload = {
+          title: document.getElementById("news-title").value.trim(),
+          title_en: document.getElementById("news-title-en").value.trim(),
+          type: document.getElementById("news-type").value,
+          published_at: document.getElementById("news-date").value || new Date().toISOString().slice(0,10),
+          summary: document.getElementById("news-summary").value.trim(),
+          summary_en: document.getElementById("news-summary-en").value.trim(),
+          body: document.getElementById("news-body").value.trim(),
+          body_en: document.getElementById("news-body-en").value.trim(),
+          image_url: img,
+          is_pinned: document.getElementById("news-pinned").checked
+        };
+        const id = document.getElementById("news-id").value;
+        const { error } = id ? await sb.from("news_posts").update(payload).eq("id", Number(id)) : await sb.from("news_posts").insert(payload);
+        if (error) throw error;
+        document.getElementById("news-reset-btn").click(); toast("تم نشر المنشور ✓"); loadAllData();
+      } catch (err) { alert("خطأ: " + err.message); }
+    });
+
+    // Utilities CRUD
+    function renderUtilities() {
+      document.getElementById("util-list-body").innerHTML = STATE.utilities.map(u => `<tr>
+        <td><strong>${esc(u.area_name)}</strong></td>
+        <td><span class="pill pill-info">${u.utility_type==="electricity"?"كهرباء":"مياه"}</span></td>
+        <td>${esc(u.schedule_text)}</td><td>${esc(u.status_label)}</td>
+        <td class="actions-cell"><button class="btn btn-outline btn-sm" onclick="editUtil(${u.id})">تعديل</button><button class="btn btn-danger btn-sm" onclick="delRow('utility_schedules',${u.id})">حذف</button></td>
+      </tr>`).join("") || `<tr><td colspan="5">لا توجد جداول.</td></tr>`;
+    }
+    window.editUtil = (id) => {
+      const u = STATE.utilities.find(x => x.id === id); if (!u) return;
+      document.getElementById("util-id").value = u.id;
+      document.getElementById("util-area").value = u.area_name;
+      document.getElementById("util-area-en").value = u.area_name_en || "";
+      document.getElementById("util-type").value = u.utility_type;
+      document.getElementById("util-sched").value = u.schedule_text;
+      document.getElementById("util-sched-en").value = u.schedule_text_en || "";
+      document.getElementById("util-status").value = u.status_label || "";
+      document.getElementById("util-notes").value = u.notes || "";
+    };
+    document.getElementById("util-reset-btn").addEventListener("click", () => { document.getElementById("util-form").reset(); document.getElementById("util-id").value = ""; });
+    document.getElementById("util-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const payload = {
+        area_name: document.getElementById("util-area").value.trim(),
+        area_name_en: document.getElementById("util-area-en").value.trim(),
+        utility_type: document.getElementById("util-type").value,
+        schedule_text: document.getElementById("util-sched").value.trim(),
+        schedule_text_en: document.getElementById("util-sched-en").value.trim(),
+        status_label: document.getElementById("util-status").value.trim() || "مستقر",
+        notes: document.getElementById("util-notes").value.trim(),
+        updated_at: new Date().toISOString()
+      };
+      const id = document.getElementById("util-id").value;
+      const { error } = id ? await sb.from("utility_schedules").update(payload).eq("id", Number(id)) : await sb.from("utility_schedules").insert(payload);
+      if (error) return alert("خطأ: " + error.message);
+      document.getElementById("util-reset-btn").click(); toast("تم حفظ الجدول ✓"); loadAllData();
+    });
+
+    // Lost & Found CRUD
+    function renderLostFound() {
+      document.getElementById("lf-list-body").innerHTML = STATE.lostfound.map(x => `<tr>
+        <td><span class="pill pill-info">${x.item_type==="found"?"موجود":"مفقود"}</span></td>
+        <td><strong>${esc(x.title)}</strong></td><td>${esc(x.location)}</td>
+        <td><span class="pill ${x.status==='open'?'pill-ok':'pill-warn'}">${x.status==='open'?'متاح':'تم التسليم'}</span></td>
+        <td class="actions-cell"><button class="btn btn-outline btn-sm" onclick="editLF(${x.id})">تعديل</button><button class="btn btn-danger btn-sm" onclick="delRow('lost_found',${x.id})">حذف</button></td>
+      </tr>`).join("") || `<tr><td colspan="5">لا توجد سجلات.</td></tr>`;
+    }
+    window.editLF = (id) => {
+      const x = STATE.lostfound.find(i => i.id === id); if (!x) return;
+      document.getElementById("lf-id").value = x.id;
+      document.getElementById("lf-type").value = x.item_type;
+      document.getElementById("lf-title").value = x.title;
+      document.getElementById("lf-title-en").value = x.title_en || "";
+      document.getElementById("lf-cat").value = x.category || "";
+      document.getElementById("lf-loc").value = x.location || "";
+      document.getElementById("lf-date").value = x.item_date || "";
+      document.getElementById("lf-contact").value = x.contact_info || "";
+      document.getElementById("lf-status").value = x.status || "open";
+      document.getElementById("lf-desc").value = x.description || "";
+      document.getElementById("lf-img-url").value = x.image_url || "";
+    };
+    document.getElementById("lf-date").value = new Date().toISOString().slice(0,10);
+    document.getElementById("lf-reset-btn").addEventListener("click", () => { document.getElementById("lf-form").reset(); document.getElementById("lf-id").value = ""; document.getElementById("lf-img-url").value = ""; });
+    document.getElementById("lf-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      try {
+        let img = document.getElementById("lf-img-url").value;
+        const f = document.getElementById("lf-file").files[0];
+        if (f) img = await uploadMedia("lostfound", f);
+        const payload = {
+          item_type: document.getElementById("lf-type").value,
+          title: document.getElementById("lf-title").value.trim(),
+          title_en: document.getElementById("lf-title-en").value.trim(),
+          category: document.getElementById("lf-cat").value.trim(),
+          location: document.getElementById("lf-loc").value.trim(),
+          item_date: document.getElementById("lf-date").value || new Date().toISOString().slice(0,10),
+          contact_info: document.getElementById("lf-contact").value.trim(),
+          status: document.getElementById("lf-status").value,
+          description: document.getElementById("lf-desc").value.trim(),
+          image_url: img
+        };
+        const id = document.getElementById("lf-id").value;
+        const { error } = id ? await sb.from("lost_found").update(payload).eq("id", Number(id)) : await sb.from("lost_found").insert(payload);
+        if (error) throw error;
+        document.getElementById("lf-reset-btn").click(); toast("تم حفظ سجل المفقودات ✓"); loadAllData();
+      } catch (err) { alert("خطأ: " + err.message); }
+    });
+
+    // Pharmacies CRUD
+    function renderPharmacies() {
+      document.getElementById("ph-list-body").innerHTML = STATE.pharmacies.map(p => `<tr>
+        <td><strong>${esc(p.name)}</strong></td><td>${esc(p.address)}</td><td dir="ltr">${esc(p.phone)}</td><td>${esc(p.shift_date)}</td>
+        <td>${p.is_on_duty_today?'<span class="pill pill-ok">اليوم</span>':'—'}</td>
+        <td class="actions-cell"><button class="btn btn-outline btn-sm" onclick="editPh(${p.id})">تعديل</button><button class="btn btn-danger btn-sm" onclick="delRow('pharmacies',${p.id})">حذف</button></td>
+      </tr>`).join("") || `<tr><td colspan="6">لا توجد صيدليات.</td></tr>`;
+    }
+    window.editPh = (id) => {
+      const p = STATE.pharmacies.find(x => x.id === id); if (!p) return;
+      document.getElementById("ph-id").value = p.id;
+      document.getElementById("ph-name").value = p.name;
+      document.getElementById("ph-name-en").value = p.name_en || "";
+      document.getElementById("ph-address").value = p.address || "";
+      document.getElementById("ph-phone").value = p.phone || "";
+      document.getElementById("ph-date").value = p.shift_date || "";
+      document.getElementById("ph-hours").value = p.shift_hours || "";
+      document.getElementById("ph-today").checked = !!p.is_on_duty_today;
+    };
+    document.getElementById("ph-date").value = new Date().toISOString().slice(0,10);
+    document.getElementById("ph-reset-btn").addEventListener("click", () => { document.getElementById("ph-form").reset(); document.getElementById("ph-id").value = ""; });
+    document.getElementById("ph-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const payload = {
+        name: document.getElementById("ph-name").value.trim(),
+        name_en: document.getElementById("ph-name-en").value.trim(),
+        address: document.getElementById("ph-address").value.trim(),
+        phone: document.getElementById("ph-phone").value.trim(),
+        shift_date: document.getElementById("ph-date").value || new Date().toISOString().slice(0,10),
+        shift_hours: document.getElementById("ph-hours").value.trim(),
+        is_on_duty_today: document.getElementById("ph-today").checked
+      };
+      const id = document.getElementById("ph-id").value;
+      const { error } = id ? await sb.from("pharmacies").update(payload).eq("id", Number(id)) : await sb.from("pharmacies").insert(payload);
+      if (error) return alert("خطأ: " + error.message);
+      document.getElementById("ph-reset-btn").click(); toast("تم حفظ الصيدلية ✓"); loadAllData();
+    });
+
+    // Emergency CRUD
+    function renderEmergency() {
+      document.getElementById("em-list-body").innerHTML = STATE.emergency.map(e => `<tr>
+        <td>${e.sort_order}</td><td><strong>${esc(e.title)}</strong></td><td dir="ltr">${esc(e.phone)}</td><td>${e.has_whatsapp?"✓":"—"}</td>
+        <td class="actions-cell"><button class="btn btn-outline btn-sm" onclick="editEm(${e.id})">تعديل</button><button class="btn btn-danger btn-sm" onclick="delRow('emergency_contacts',${e.id})">حذف</button></td>
+      </tr>`).join("") || `<tr><td colspan="5">لا توجد أرقام.</td></tr>`;
+    }
+    window.editEm = (id) => {
+      const e = STATE.emergency.find(x => x.id === id); if (!e) return;
+      document.getElementById("em-id").value = e.id;
+      document.getElementById("em-title").value = e.title;
+      document.getElementById("em-title-en").value = e.title_en || "";
+      document.getElementById("em-phone").value = e.phone;
+      document.getElementById("em-sort").value = e.sort_order ?? 10;
+      document.getElementById("em-wa").checked = e.has_whatsapp !== false;
+    };
+    document.getElementById("em-reset-btn").addEventListener("click", () => { document.getElementById("em-form").reset(); document.getElementById("em-id").value = ""; });
+    document.getElementById("em-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const payload = {
+        title: document.getElementById("em-title").value.trim(),
+        title_en: document.getElementById("em-title-en").value.trim(),
+        phone: document.getElementById("em-phone").value.trim(),
+        sort_order: Number(document.getElementById("em-sort").value || 10),
+        has_whatsapp: document.getElementById("em-wa").checked
+      };
+      const id = document.getElementById("em-id").value;
+      const { error } = id ? await sb.from("emergency_contacts").update(payload).eq("id", Number(id)) : await sb.from("emergency_contacts").insert(payload);
+      if (error) return alert("خطأ: " + error.message);
+      document.getElementById("em-reset-btn").click(); toast("تم حفظ الرقم ✓"); loadAllData();
+    });
+
+    // Villages CRUD
+    function renderVillages() {
+      document.getElementById("vil-list-body").innerHTML = STATE.villages.map(v => `<tr>
+        <td><strong>${esc(v.village_name)}</strong></td><td>${esc(v.subdistrict)}</td><td>${esc(v.mukhtar_name)}</td><td dir="ltr">${esc(v.phone||"—")}</td>
+        <td class="actions-cell"><button class="btn btn-outline btn-sm" onclick="editVil(${v.id})">تعديل</button><button class="btn btn-danger btn-sm" onclick="delRow('villages_mukhtars',${v.id})">حذف</button></td>
+      </tr>`).join("") || `<tr><td colspan="5">لا توجد قرى.</td></tr>`;
+    }
+    window.editVil = (id) => {
+      const v = STATE.villages.find(x => x.id === id); if (!v) return;
+      document.getElementById("vil-id").value = v.id;
+      document.getElementById("vil-name").value = v.village_name;
+      document.getElementById("vil-name-en").value = v.village_name_en || "";
+      document.getElementById("vil-sub").value = v.subdistrict || "";
+      document.getElementById("vil-mukhtar").value = v.mukhtar_name || "";
+      document.getElementById("vil-phone").value = v.phone || "";
+      document.getElementById("vil-center").value = v.nearest_center || "";
+    };
+    document.getElementById("vil-reset-btn").addEventListener("click", () => { document.getElementById("vil-form").reset(); document.getElementById("vil-id").value = ""; });
+    document.getElementById("vil-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const payload = {
+        village_name: document.getElementById("vil-name").value.trim(),
+        village_name_en: document.getElementById("vil-name-en").value.trim(),
+        subdistrict: document.getElementById("vil-sub").value.trim(),
+        mukhtar_name: document.getElementById("vil-mukhtar").value.trim(),
+        phone: document.getElementById("vil-phone").value.trim(),
+        nearest_center: document.getElementById("vil-center").value.trim()
+      };
+      const id = document.getElementById("vil-id").value;
+      const { error } = id ? await sb.from("villages_mukhtars").update(payload).eq("id", Number(id)) : await sb.from("villages_mukhtars").insert(payload);
+      if (error) return alert("خطأ: " + error.message);
+      document.getElementById("vil-reset-btn").click(); toast("تم حفظ القرية ✓"); loadAllData();
+    });
+
+    // Bakeries & Transit CRUD
+    function renderBakeries() {
+      document.getElementById("bk-list-body").innerHTML = STATE.bakeries.map(b => `<tr>
+        <td><span class="pill pill-info">${b.entry_type==="bakery"?"فرن":"مواصلات"}</span></td>
+        <td><strong>${esc(b.name)}</strong></td><td>${esc(b.location_or_route)}</td><td>${esc(b.working_hours)}</td>
+        <td class="actions-cell"><button class="btn btn-outline btn-sm" onclick="editBk(${b.id})">تعديل</button><button class="btn btn-danger btn-sm" onclick="delRow('bakeries_transit',${b.id})">حذف</button></td>
+      </tr>`).join("") || `<tr><td colspan="5">لا توجد سجلات.</td></tr>`;
+    }
+    window.editBk = (id) => {
+      const b = STATE.bakeries.find(x => x.id === id); if (!b) return;
+      document.getElementById("bk-id").value = b.id;
+      document.getElementById("bk-type").value = b.entry_type;
+      document.getElementById("bk-name").value = b.name;
+      document.getElementById("bk-name-en").value = b.name_en || "";
+      document.getElementById("bk-loc").value = b.location_or_route;
+      document.getElementById("bk-hours").value = b.working_hours;
+      document.getElementById("bk-status").value = b.status_label || "";
+      document.getElementById("bk-notes").value = b.fare_or_notes || "";
+      document.getElementById("bk-phone").value = b.phone || "";
+    };
+    document.getElementById("bk-reset-btn").addEventListener("click", () => { document.getElementById("bk-form").reset(); document.getElementById("bk-id").value = ""; });
+    document.getElementById("bk-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const payload = {
+        entry_type: document.getElementById("bk-type").value,
+        name: document.getElementById("bk-name").value.trim(),
+        name_en: document.getElementById("bk-name-en").value.trim(),
+        location_or_route: document.getElementById("bk-loc").value.trim(),
+        working_hours: document.getElementById("bk-hours").value.trim(),
+        status_label: document.getElementById("bk-status").value.trim() || "يعمل",
+        fare_or_notes: document.getElementById("bk-notes").value.trim(),
+        phone: document.getElementById("bk-phone").value.trim()
+      };
+      const id = document.getElementById("bk-id").value;
+      const { error } = id ? await sb.from("bakeries_transit").update(payload).eq("id", Number(id)) : await sb.from("bakeries_transit").insert(payload);
+      if (error) return alert("خطأ: " + error.message);
+      document.getElementById("bk-reset-btn").click(); toast("تم الحفظ ✓"); loadAllData();
+    });
+
+    // FAQs CRUD
+    function renderFaqs() {
+      document.getElementById("faq-list-body").innerHTML = STATE.faqs.map(f => `<tr>
+        <td><span class="pill pill-info">${esc(f.category)}</span></td>
+        <td><strong>${esc(f.question_ar)}</strong></td>
+        <td class="actions-cell"><button class="btn btn-outline btn-sm" onclick="editFaq(${f.id})">تعديل</button><button class="btn btn-danger btn-sm" onclick="delRow('faqs',${f.id})">حذف</button></td>
+      </tr>`).join("") || `<tr><td colspan="3">لا توجد أسئلة.</td></tr>`;
+    }
+    window.editFaq = (id) => {
+      const f = STATE.faqs.find(x => x.id === id); if (!f) return;
+      document.getElementById("faq-id").value = f.id;
+      document.getElementById("faq-cat").value = f.category;
+      document.getElementById("faq-sort").value = f.sort_order ?? 10;
+      document.getElementById("faq-qa").value = f.question_ar;
+      document.getElementById("faq-qe").value = f.question_en || "";
+      document.getElementById("faq-aa").value = f.answer_ar;
+      document.getElementById("faq-ae").value = f.answer_en || "";
+    };
+    document.getElementById("faq-reset-btn").addEventListener("click", () => { document.getElementById("faq-form").reset(); document.getElementById("faq-id").value = ""; });
+    document.getElementById("faq-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const payload = {
+        category: document.getElementById("faq-cat").value.trim() || "خدمات عامة",
+        sort_order: Number(document.getElementById("faq-sort").value || 10),
+        question_ar: document.getElementById("faq-qa").value.trim(),
+        question_en: document.getElementById("faq-qe").value.trim(),
+        answer_ar: document.getElementById("faq-aa").value.trim(),
+        answer_en: document.getElementById("faq-ae").value.trim()
+      };
+      const id = document.getElementById("faq-id").value;
+      const { error } = id ? await sb.from("faqs").update(payload).eq("id", Number(id)) : await sb.from("faqs").insert(payload);
+      if (error) return alert("خطأ: " + error.message);
+      document.getElementById("faq-reset-btn").click(); toast("تم حفظ السؤال ✓"); loadAllData();
+    });
+
+    // Map Markers CRUD + Excel/GeoJSON Batch Import
+    function initPickerMap() {
+      if (pickerMap) { pickerMap.invalidateSize(); return; }
+      const c = cfg.MAP_CENTER || [36.0769, 37.3725];
+      pickerMap = L.map("admin-map-picker").setView(c, 14);
+      L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { attribution: "&copy; OpenStreetMap" }).addTo(pickerMap);
+      pickerPin = L.marker(c, { draggable: true }).addTo(pickerMap);
+      pickerMap.on("click", (ev) => {
+        pickerPin.setLatLng(ev.latlng);
+        document.getElementById("mk-lat").value = ev.latlng.lat.toFixed(6);
+        document.getElementById("mk-lng").value = ev.latlng.lng.toFixed(6);
+      });
+      pickerPin.on("dragend", () => {
+        const p = pickerPin.getLatLng();
+        document.getElementById("mk-lat").value = p.lat.toFixed(6);
+        document.getElementById("mk-lng").value = p.lng.toFixed(6);
+      });
+    }
+    function renderMarkers() {
+      document.getElementById("mk-list-body").innerHTML = STATE.markers.map(m => `<tr>
+        <td><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${esc(m.color)};margin-inline-end:6px"></span><strong>${esc(m.name)}</strong></td>
+        <td>${esc(m.category)}</td><td dir="ltr">${Number(m.lat).toFixed(5)}, ${Number(m.lng).toFixed(5)}</td><td dir="ltr">${esc(m.phone||"—")}</td>
+        <td class="actions-cell"><button class="btn btn-outline btn-sm" onclick="editMk(${m.id})">تعديل</button><button class="btn btn-danger btn-sm" onclick="delRow('map_markers',${m.id})">حذف</button></td>
+      </tr>`).join("") || `<tr><td colspan="5">لا توجد نقاط.</td></tr>`;
+    }
+    window.editMk = (id) => {
+      const m = STATE.markers.find(x => x.id === id); if (!m) return;
+      document.getElementById("mk-id").value = m.id;
+      document.getElementById("mk-name").value = m.name;
+      document.getElementById("mk-name-en").value = m.name_en || "";
+      document.getElementById("mk-cat").value = m.category;
+      document.getElementById("mk-color").value = m.color || "#072721";
+      document.getElementById("mk-lat").value = m.lat;
+      document.getElementById("mk-lng").value = m.lng;
+      document.getElementById("mk-phone").value = m.phone || "";
+      document.getElementById("mk-desc").value = m.description || "";
+      if (pickerMap && pickerPin) { pickerPin.setLatLng([m.lat, m.lng]); pickerMap.setView([m.lat, m.lng], 15); }
+    };
+    document.getElementById("mk-reset-btn").addEventListener("click", () => { document.getElementById("mk-form").reset(); document.getElementById("mk-id").value = ""; document.getElementById("mk-lat").value = "36.0769"; document.getElementById("mk-lng").value = "37.3725"; });
+    document.getElementById("mk-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const payload = {
+        name: document.getElementById("mk-name").value.trim(),
+        name_en: document.getElementById("mk-name-en").value.trim(),
+        category: document.getElementById("mk-cat").value,
+        color: document.getElementById("mk-color").value,
+        lat: Number(document.getElementById("mk-lat").value),
+        lng: Number(document.getElementById("mk-lng").value),
+        phone: document.getElementById("mk-phone").value.trim(),
+        description: document.getElementById("mk-desc").value.trim()
+      };
+      const id = document.getElementById("mk-id").value;
+      const { error } = id ? await sb.from("map_markers").update(payload).eq("id", Number(id)) : await sb.from("map_markers").insert(payload);
+      if (error) return alert("خطأ: " + error.message);
+      document.getElementById("mk-reset-btn").click(); toast("تم حفظ النقطة ✓"); loadAllData();
+    });
+
+    // Download sample Excel template for GIS batch import
+    document.getElementById("dl-excel-tpl").addEventListener("click", () => {
+      const sample = [
+        { name: "نقطة نموذجية في السفيرة", name_en: "Sample Point Al-Safira", category: "دائرة حكومية", lat: 36.0775, lng: 37.3730, color: "#072721", phone: "", description: "مثال لاستيراد نقاط QGIS/Excel" }
+      ];
+      const ws = XLSX.utils.json_to_sheet(sample);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, "AlSafira_Points");
+      XLSX.writeFile(wb, "alsafira_gis_template.xlsx");
+    });
+
+    // Execute Excel / CSV / GeoJSON Batch Import
+    document.getElementById("batch-import-btn").addEventListener("click", async () => {
+      const file = document.getElementById("batch-import-file").files[0];
+      if (!file) return alert("اختر ملف Excel أو CSV أو GeoJSON أولاً.");
+      try {
+        let rows = [];
+        const ext = file.name.split(".").pop().toLowerCase();
+        if (ext === "geojson" || ext === "json") {
+          const geo = JSON.parse(await file.text());
+          const feats = geo.features || [];
+          feats.forEach(ft => {
+            if (!ft.geometry || ft.geometry.type !== "Point") return;
+            const [lng, lat] = ft.geometry.coordinates;
+            const p = ft.properties || {};
+            rows.push({
+              name: p.name || p.Name || p.title || "نقطة مستوردة",
+              name_en: p.name_en || "",
+              category: p.category || p.type || "دائرة حكومية",
+              lat: Number(lat), lng: Number(lng),
+              color: p.color || "#072721",
+              phone: String(p.phone || ""),
+              description: String(p.description || p.notes || "")
+            });
+          });
+        } else {
+          const wb = XLSX.read(await file.arrayBuffer(), { type: "array" });
+          const raw = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]]);
+          raw.forEach(r => {
+            const lat = Number(r.lat ?? r.Lat ?? r.latitude ?? r.Y ?? r.y);
+            const lng = Number(r.lng ?? r.Lng ?? r.lon ?? r.longitude ?? r.X ?? r.x);
+            if (Number.isNaN(lat) || Number.isNaN(lng)) return;
+            rows.push({
+              name: String(r.name || r.Name || r["الاسم"] || "نقطة مستوردة"),
+              name_en: String(r.name_en || ""),
+              category: String(r.category || r["التصنيف"] || "دائرة حكومية"),
+              lat, lng,
+              color: String(r.color || "#072721"),
+              phone: String(r.phone || r["الهاتف"] || ""),
+              description: String(r.description || r["الوصف"] || "")
+            });
+          });
+        }
+        if (!rows.length) return alert("لم يُعثر على إحداثيات صالحة في الملف.");
+        const { error } = await sb.from("map_markers").insert(rows);
+        if (error) throw error;
+        toast(`تم استيراد ${rows.length} نقطة إلى خريطة السفيرة بنجاح ✓`);
+        document.getElementById("batch-import-file").value = "";
+        loadAllData();
+      } catch (err) {
+        alert("خطأ أثناء الاستيراد: " + err.message);
+      }
+    });
+
+    // Staff Roles CRUD
+    function renderRoles() {
+      document.getElementById("roles-list-body").innerHTML = STATE.roles.map(r => `<tr>
+        <td><strong>${esc(r.full_name || "—")}</strong></td><td dir="ltr">${esc(r.email)}</td>
+        <td><span class="pill pill-info">${esc(ROLE_NAMES[r.role]||r.role)}</span></td>
+        <td><button class="btn btn-danger btn-sm" onclick="delRow('user_roles',${r.id})">إزالة</button></td>
+      </tr>`).join("") || `<tr><td colspan="4">لم تُضف أدوار فرعية بعد (جميع المستخدمين المسجلين يملكون صلاحية مشرف عام افتراضياً).</td></tr>`;
+    }
+    document.getElementById("role-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const payload = {
+        email: document.getElementById("rl-email").value.trim().toLowerCase(),
+        full_name: document.getElementById("rl-name").value.trim(),
+        role: document.getElementById("rl-role").value
+      };
+      const { error } = await sb.from("user_roles").upsert(payload, { onConflict: "email" });
+      if (error) return alert("خطأ: " + error.message);
+      document.getElementById("role-form").reset(); toast("تم حفظ صلاحية الموظف ✓"); loadAllData();
+    });
+
+    // Settings + Telegram Test
+    function renderSettings() {
+      const s = STATE.settings;
+      document.getElementById("set-fb").value = s.facebook_url || "";
+      document.getElementById("set-tg").value = s.telegram_url || "";
+      document.getElementById("set-wa").value = s.whatsapp_url || "";
+      document.getElementById("set-phone").value = s.ops_phone || "";
+      document.getElementById("set-dir-name").value = s.director_name || "";
+      document.getElementById("set-dir-role").value = s.director_role || "";
+      document.getElementById("set-dir-photo").value = s.director_photo || "";
+      document.getElementById("set-plan-pdf").value = s.plan_pdf_url || "";
+      document.getElementById("set-plan-img").value = s.plan_img_url || "";
+      document.getElementById("set-tg-token").value = s.telegram_bot_token || "";
+      document.getElementById("set-tg-chat").value = s.telegram_chat_id || "";
+    }
+    document.getElementById("settings-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      try {
+        let dirPhoto = document.getElementById("set-dir-photo").value.trim();
+        const f = document.getElementById("set-dir-file").files[0];
+        if (f) dirPhoto = await uploadMedia("brand", f);
+        const pairs = [
+          ["facebook_url", document.getElementById("set-fb").value.trim()],
+          ["telegram_url", document.getElementById("set-tg").value.trim()],
+          ["whatsapp_url", document.getElementById("set-wa").value.trim()],
+          ["ops_phone", document.getElementById("set-phone").value.trim()],
+          ["director_name", document.getElementById("set-dir-name").value.trim()],
+          ["director_role", document.getElementById("set-dir-role").value.trim()],
+          ["director_photo", dirPhoto],
+          ["plan_pdf_url", document.getElementById("set-plan-pdf").value.trim()],
+          ["plan_img_url", document.getElementById("set-plan-img").value.trim()],
+          ["telegram_bot_token", document.getElementById("set-tg-token").value.trim()],
+          ["telegram_chat_id", document.getElementById("set-tg-chat").value.trim()]
+        ].map(([key, value]) => ({ key, value, updated_at: new Date().toISOString() }));
+        const { error } = await sb.from("site_settings").upsert(pairs, { onConflict: "key" });
+        if (error) throw error;
+        toast("تم حفظ الإعدادات ✓"); loadAllData();
+      } catch (err) { alert("خطأ: " + err.message); }
+    });
+
+    document.getElementById("test-tg-btn").addEventListener("click", async () => {
+      const token = document.getElementById("set-tg-token").value.trim();
+      const chat = document.getElementById("set-tg-chat").value.trim();
+      if (!token || !chat) return alert("أدخل Bot Token و Chat ID أولاً.");
+      try {
+        const res = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ chat_id: chat, text: "✅ اختبار ناجح: تم ربط لوحة عمليات بوابة منطقة السفيرة الرقمية مع تلغرام." })
+        });
+        const j = await res.json();
+        if (!j.ok) throw new Error(j.description || "Telegram API error");
+        toast("تم إرسال الرسالة التجريبية إلى تلغرام بنجاح ✓");
+      } catch (err) { alert("تعذّر الإرسال لتلغرام: " + err.message); }
+    });
+
+    window.delRow = async (table, id) => {
+      if (!confirm("هل أنت متأكد من الحذف نهائياً؟")) return;
+      const { error } = await sb.from(table).delete().eq("id", id);
+      if (error) return alert("خطأ: " + error.message);
+      toast("تم الحذف ✓"); loadAllData();
+    };
+
+    checkSession();
+  </script>
+</body>
+</html>
