@@ -999,3 +999,16 @@
     loadFaqPage();
   });
 })();
+// تفعيل إشعارات OneSignal لجميع صفحات بوابة منطقة السفيرة
+(function () {
+  window.OneSignalDeferred = window.OneSignalDeferred || [];
+  window.OneSignalDeferred.push(async function (OneSignal) {
+    await OneSignal.init({
+      appId: "7f3d751f-7b9e-41a4-9940-4e2eb54a228c",
+    });
+  });
+  const s = document.createElement("script");
+  s.src = "https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js";
+  s.defer = true;
+  document.head.appendChild(s);
+})();
