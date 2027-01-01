@@ -1012,3 +1012,13 @@
   s.defer = true;
   document.head.appendChild(s);
 })();
+
+// تحميل المساعد الذكي المحلي في جميع صفحات البوابة
+(function () {
+  const sc = document.querySelector('script[src*="portal-supabase.js"]');
+  const prefix = sc ? (sc.getAttribute("src") || "").replace("portal-supabase.js", "") : "";
+  const a = document.createElement("script");
+  a.src = prefix + "assistant.js";
+  a.defer = true;
+  document.body.appendChild(a);
+})();
