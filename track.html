@@ -6,7 +6,7 @@
     <meta name="google" content="notranslate">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <title>تتبّع طلبك | منطقة السفيرة</title>
-    <meta name="description" content="اكتب الرقم المرجعي وآخر رقمين من هاتفك لترى حالة شكواك أو حجزك أو مقترحك.">
+    <meta name="description" content="اكتب الرقم المرجعي وآخر 4 أرقام من هاتفك لترى حالة شكواك أو حجزك أو مقترحك.">
     <link rel="canonical" href="track.html">
     <meta name="theme-color" content="#F6F5EF">
     <meta name="color-scheme" content="light">
@@ -16,7 +16,7 @@
     <meta property="og:site_name" content="بوابة منطقة السفيرة الرقمية">
     <meta property="og:locale" content="ar_SY">
     <meta property="og:title" content="تتبّع طلبك">
-    <meta property="og:description" content="اكتب الرقم المرجعي وآخر رقمين من هاتفك لترى حالة شكواك أو حجزك أو مقترحك.">
+    <meta property="og:description" content="اكتب الرقم المرجعي وآخر 4 أرقام من هاتفك لترى حالة شكواك أو حجزك أو مقترحك.">
     <meta property="og:url" content="track.html">
             <meta property="og:image" content="pwa/icon-512.png">
         <meta name="twitter:card" content="summary_large_image">
@@ -34,6 +34,7 @@
     <link rel="preload" href="fonts/hayyakum-allah/HayyakumAllah-Regular.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="fonts/hayyakum-allah/HayyakumAllah-Bold.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="preload" as="style" href="build/assets/app-M0EDXmGu.css" /><link rel="modulepreload" as="script" href="build/assets/app-DE_aF0rz.js" /><link rel="modulepreload" as="script" href="build/assets/push-prompt-rUoDqcfl.js" /><link rel="modulepreload" as="script" href="build/assets/preload-helper-odF-skvc.js" /><link rel="stylesheet" href="build/assets/app-M0EDXmGu.css" data-navigate-track="reload" /><script type="module" src="build/assets/app-DE_aF0rz.js" data-navigate-track="reload"></script>    <meta name="robots" content="noindex">
+    <meta name="referrer" content="strict-origin-when-cross-origin">
 </head>
 <body data-offline="أنت غير متصل بالإنترنت. تظهر لك آخر نسخة محفوظة." data-online="عاد الاتصال بالإنترنت.">
 <div class="splash" data-splash="site" hidden aria-hidden="true">
@@ -154,7 +155,7 @@
                             </ol>
         </nav>
                 <h1>تتبّع طلبك</h1>
-                    <p class="lead">اكتب الرقم المرجعي وآخر رقمين من هاتفك لترى حالة شكواك أو حجزك أو مقترحك.</p>
+                    <p class="lead">اكتب الرقم المرجعي وآخر 4 أرقام من هاتفك لترى حالة شكواك أو حجزك أو مقترحك.</p>
                 
     </div>
 </section>
@@ -166,8 +167,8 @@
                             <label>الرقم المرجعي
                                 <input class="field ref-input" name="reference" value="" required dir="ltr" placeholder="SF-2026-000000" autocomplete="off" autocapitalize="characters">
                             </label>
-                            <label>آخر رقمين من الهاتف
-                                <input class="field" name="phone_tail"  required inputmode="numeric" maxlength="16" dir="ltr" placeholder="56" autocomplete="off">
+                            <label>آخر 4 أرقام من الهاتف
+                                <input class="field" name="phone_tail" required inputmode="numeric" minlength="4" maxlength="4" pattern="[0-9٠-٩]{4}" dir="ltr" placeholder="4821" autocomplete="off">
                             </label>
                         </div>
                         <button class="btn btn-primary btn-block" type="submit">اعرض الحالة</button>
