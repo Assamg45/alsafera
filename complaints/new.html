@@ -34,6 +34,7 @@
     <link rel="preload" href="../fonts/hayyakum-allah/HayyakumAllah-Regular.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="../fonts/hayyakum-allah/HayyakumAllah-Bold.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="preload" as="style" href="../build/assets/app-M0EDXmGu.css" /><link rel="modulepreload" as="script" href="../build/assets/app-DE_aF0rz.js" /><link rel="modulepreload" as="script" href="../build/assets/push-prompt-rUoDqcfl.js" /><link rel="modulepreload" as="script" href="../build/assets/preload-helper-odF-skvc.js" /><link rel="stylesheet" href="../build/assets/app-M0EDXmGu.css" data-navigate-track="reload" /><script type="module" src="../build/assets/app-DE_aF0rz.js" data-navigate-track="reload"></script>    <meta name="robots" content="noindex">
+    <meta name="referrer" content="strict-origin-when-cross-origin">
 
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
@@ -223,7 +224,7 @@
 </span>
                         <span data-file-name>التقط صورة أو اخترها من جهازك</span>
                     </label>
-                    <small class="meta">حتى 8 ميغابايت. نحذف من الصورة بيانات الموقع المخفية قبل حفظها.</small>
+                    <small class="meta">حتى 5 ميغابايت (JPG / PNG / WEBP). تُحفظ الصورة في مخزن خاص محمي لا يطّلع عليه إلا الموظف المختص.</small>
                                     </div>
 
                 <div class="form-grid">
@@ -336,6 +337,31 @@
 <script src="../supabase-config.js"></script>
 <script src="../i18n.js"></script>
 <script src="../portal-supabase.js"></script>
+<script>
+(function () {
+  var inp = document.querySelector('input[type="file"][name="image"]');
+  if (!inp) return;
+  var ALLOWED = ["image/jpeg", "image/png", "image/webp"];
+  var MAX_BYTES = 5 * 1024 * 1024;
+  inp.addEventListener("change", function () {
+    var f = inp.files && inp.files[0];
+    if (!f) return;
+    if (!ALLOWED.includes(f.type)) {
+      alert("نوع الملف غير مدعوم. يُسمح فقط بصور JPG أو PNG أو WEBP.");
+      inp.value = "";
+      var lbl = document.querySelector("[data-file-name]");
+      if (lbl) lbl.textContent = "التقط صورة أو اخترها من جهازك";
+      return;
+    }
+    if (f.size > MAX_BYTES) {
+      alert("حجم الصورة يتجاوز الحد المسموح (5 ميغابايت). يرجى اختيار صورة أصغر.");
+      inp.value = "";
+      var lbl2 = document.querySelector("[data-file-name]");
+      if (lbl2) lbl2.textContent = "التقط صورة أو اخترها من جهازك";
+    }
+  });
+})();
+</script>
 </body>
 
 </html>
