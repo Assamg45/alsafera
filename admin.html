@@ -3,6 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="referrer" content="no-referrer">
   <title>لوحة الإدارة والعمليات | بوابة منطقة السفيرة الرقمية</title>
   <link rel="icon" href="pwa/icon-1926e73.png" type="image/png">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
@@ -122,6 +124,7 @@
     .tab-pane { display: none; }
     .tab-pane.is-active { display: block; }
     .mob-menu-btn { display: none; }
+    .secret-row { display: flex; gap: 6px; }
 
     @media (max-width: 920px) {
       .app { grid-template-columns: 1fr; }
@@ -148,11 +151,11 @@
       <form id="login-form">
         <div class="field-wrap">
           <label>البريد الإلكتروني / Email</label>
-          <input type="email" id="login-email" class="inp" required dir="ltr" placeholder="admin@alsafira.org">
+          <input type="email" id="login-email" class="inp" required dir="ltr" autocomplete="username" placeholder="admin@alsafira.org">
         </div>
         <div class="field-wrap">
           <label>كلمة المرور / Password</label>
-          <input type="password" id="login-pass" class="inp" required dir="ltr" placeholder="••••••••">
+          <input type="password" id="login-pass" class="inp" required dir="ltr" autocomplete="current-password" placeholder="••••••••">
         </div>
         <button type="submit" id="login-btn" class="btn btn-primary btn-block" style="margin-top:6px">تسجيل الدخول / Sign In</button>
       </form>
@@ -201,7 +204,7 @@
       </nav>
 
       <div class="sb-foot">
-        <a href="index.html" target="_blank" class="btn btn-gold btn-sm btn-block">معاينة الموقع العام ↗</a>
+        <a href="index.html" target="_blank" rel="noopener noreferrer" class="btn btn-gold btn-sm btn-block">معاينة الموقع العام ↗</a>
         <button id="logout-btn" class="btn btn-outline btn-sm btn-block" style="background:transparent;color:#fff;border-color:rgba(255,255,255,.25)">تسجيل الخروج</button>
       </div>
     </aside>
@@ -333,7 +336,7 @@
               <div class="field-wrap"><label>Full Body (English)</label><textarea id="news-body-en" class="inp" dir="ltr"></textarea></div>
             </div>
             <div class="form-grid">
-              <div class="field-wrap"><label>رفع صورة الغلاف</label><input id="news-file" type="file" accept="image/*" class="inp"></div>
+              <div class="field-wrap"><label>رفع صورة الغلاف (حتى 10 MB)</label><input id="news-file" type="file" accept="image/jpeg,image/png,image/webp,image/gif" class="inp"></div>
               <div class="field-wrap"><label>أو رابط صورة مباشر</label><input id="news-image-url" class="inp" dir="ltr"></div>
             </div>
             <label class="chk-row"><input type="checkbox" id="news-pinned"> تثبيت المنشور (يظهر في الشريط العلوي إذا كان تعميماً)</label>
@@ -390,7 +393,7 @@
               <div class="field-wrap"><label>الحالة</label><select id="lf-status" class="inp"><option value="open">متاح للاستلام</option><option value="claimed">تم التسليم</option></select></div>
             </div>
             <div class="field-wrap"><label>الوصف والتفاصيل</label><textarea id="lf-desc" class="inp"></textarea></div>
-            <div class="field-wrap"><label>صورة (اختياري)</label><input id="lf-file" type="file" accept="image/*" class="inp"><input type="hidden" id="lf-img-url"></div>
+            <div class="field-wrap"><label>صورة (اختياري، حتى 10 MB)</label><input id="lf-file" type="file" accept="image/jpeg,image/png,image/webp,image/gif" class="inp"><input type="hidden" id="lf-img-url"></div>
             <div style="display:flex;gap:8px"><button type="submit" class="btn btn-primary">حفظ السجل</button><button type="button" class="btn btn-outline" id="lf-reset-btn">تفريغ</button></div>
           </form>
         </div>
@@ -590,14 +593,20 @@
               <div class="field-wrap"><label>اسم مدير المنطقة / الإدارة</label><input id="set-dir-name" class="inp"></div>
               <div class="field-wrap"><label>الصفة الوظيفية</label><input id="set-dir-role" class="inp"></div>
               <div class="field-wrap"><label>رابط صورة المدير</label><input id="set-dir-photo" class="inp" dir="ltr"></div>
-              <div class="field-wrap"><label>رفع صورة المدير</label><input id="set-dir-file" type="file" accept="image/*" class="inp"></div>
+              <div class="field-wrap"><label>رفع صورة المدير (حتى 10 MB)</label><input id="set-dir-file" type="file" accept="image/jpeg,image/png,image/webp" class="inp"></div>
               <div class="field-wrap"><label>رابط المخطط التنظيمي (PDF)</label><input id="set-plan-pdf" class="inp" dir="ltr"></div>
               <div class="field-wrap"><label>رابط صورة المخطط التنظيمي</label><input id="set-plan-img" class="inp" dir="ltr"></div>
             </div>
             <hr style="border:0;border-top:1px solid var(--line);margin:14px 0">
             <h4 style="color:var(--green-950);margin-bottom:8px">تنبيهات غرفة العمليات عبر بوت تلغرام (Telegram Bot)</h4>
             <div class="form-grid">
-              <div class="field-wrap"><label>Telegram Bot Token (من BotFather)</label><input id="set-tg-token" class="inp" dir="ltr" placeholder="123456:ABC-DEF..."></div>
+              <div class="field-wrap">
+                <label>Telegram Bot Token (من BotFather)</label>
+                <div class="secret-row">
+                  <input id="set-tg-token" type="password" class="inp" dir="ltr" autocomplete="off" placeholder="123456:ABC-DEF...">
+                  <button type="button" class="btn btn-outline btn-sm" id="toggle-tg-token">إظهار</button>
+                </div>
+              </div>
               <div class="field-wrap"><label>Telegram Chat / Group ID</label><input id="set-tg-chat" class="inp" dir="ltr" placeholder="-1001234567890"></div>
             </div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
@@ -649,7 +658,107 @@
     if (!configured) document.getElementById("config-warning").style.display = "block";
     const sb = configured ? window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY) : null;
 
-    const esc = (s) => String(s ?? "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+    // دوال التنظيف والحماية (XSS / URL / Tel / Color / CSV / Errors)
+    const esc = (s) =>
+      String(s ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+
+    const safeTel = (phone) =>
+      String(phone ?? "")
+        .replace(/[\u0660-\u0669]/g, (d) => String(d.charCodeAt(0) - 0x0660))
+        .replace(/[^0-9+]/g, "");
+
+    const safeColor = (col) =>
+      /^#[0-9a-fA-F]{3,8}$/.test(String(col || "").trim()) ? String(col).trim() : "#072721";
+
+    const safeHttpUrl = (u) => {
+      const s = String(u || "").trim();
+      if (!s) return "";
+      if (/^https?:\/\//i.test(s) || /^(\/|\.\/|\.\.\/)/.test(s)) return s;
+      return "";
+    };
+
+    const safeCsvCell = (v) => {
+      let s = String(v ?? "");
+      if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
+      return `"${s.replace(/"/g, '""')}"`;
+    };
+
+    function friendlyError(err, fallback = "حدث خطأ غير متوقع، يرجى المحاولة مجدداً.") {
+      if (err) console.error("[Admin Error]", err);
+      const msg = String(err?.message || "").toLowerCase();
+      if (msg.includes("invalid login") || msg.includes("invalid credentials")) {
+        return "البريد الإلكتروني أو كلمة المرور غير صحيحة.";
+      }
+      if (msg.includes("email not confirmed")) {
+        return "الحساب غير مؤكّد بعد. يرجى تفعيله من لوحة Supabase.";
+      }
+      if (msg.includes("rate limit") || msg.includes("too many")) {
+        return "محاولات كثيرة متتالية. انتظر قليلاً ثم أعد المحاولة.";
+      }
+      if (msg.includes("row-level security") || msg.includes("permission") || msg.includes("not allowed")) {
+        return "ليس لديك الصلاحية الكافية لتنفيذ هذا الإجراء.";
+      }
+      if (msg.includes("payload too large") || msg.includes("exceeded the maximum") || msg.includes("mime")) {
+        return "نوع الملف غير مدعوم أو حجمه يتجاوز الحد المسموح.";
+      }
+      if (msg.includes("jwt") || msg.includes("session") || msg.includes("expired")) {
+        return "انتهت صلاحية الجلسة، يرجى تسجيل الدخول مجدداً.";
+      }
+      return fallback;
+    }
+
+    // حل رابط صورة الشكوى (يدعم المخزن الخاص complaint-attachments والمخزن القديم portal-media/complaints عبر Signed URL)
+    async function resolveComplaintImageUrl(raw) {
+      const val = String(raw || "").trim();
+      if (!val || !sb) return "";
+      try {
+        if (val.startsWith("private:complaint-attachments/")) {
+          const path = val.slice("private:complaint-attachments/".length);
+          const { data, error } = await sb.storage.from("complaint-attachments").createSignedUrl(path, 300);
+          if (!error && data?.signedUrl) return data.signedUrl;
+          return "";
+        }
+        if (val.startsWith("complaint-attachments/")) {
+          const path = val.slice("complaint-attachments/".length);
+          const { data, error } = await sb.storage.from("complaint-attachments").createSignedUrl(path, 300);
+          if (!error && data?.signedUrl) return data.signedUrl;
+          return "";
+        }
+        const mPrivate = val.match(/\/storage\/v1\/object\/(?:public|authenticated|sign)\/(complaint-attachments)\/([^?]+)/i);
+        if (mPrivate) {
+          const { data, error } = await sb.storage.from(mPrivate[1]).createSignedUrl(decodeURIComponent(mPrivate[2]), 300);
+          if (!error && data?.signedUrl) return data.signedUrl;
+          return "";
+        }
+        const mLegacy = val.match(/\/storage\/v1\/object\/public\/(portal-media)\/(complaints\/[^?]+)/i);
+        if (mLegacy) {
+          const { data, error } = await sb.storage.from(mLegacy[1]).createSignedUrl(decodeURIComponent(mLegacy[2]), 300);
+          if (!error && data?.signedUrl) return data.signedUrl;
+          return "";
+        }
+        return safeHttpUrl(val);
+      } catch (e) {
+        console.error("[SignedUrl Error]", e);
+        return "";
+      }
+    }
+
+    const ALLOWED_MEDIA_MIMES = new Set([
+      "image/jpeg", "image/png", "image/webp", "image/gif",
+      "application/pdf",
+      "application/msword",
+      "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+      "application/vnd.ms-excel",
+      "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      "text/plain"
+    ]);
+    const MAX_MEDIA_BYTES = 10 * 1024 * 1024; // 10 MB
+
     const ST_LABELS = { new: "جديدة", in_review: "قيد المراجعة", in_progress: "قيد المعالجة", resolved: "تم الحل", rejected: "مغلقة" };
     const ST_PILL = { new: "pill-danger", in_review: "pill-warn", in_progress: "pill-info", resolved: "pill-ok", rejected: "pill-warn" };
     const URG_LABELS = { normal: "عادية", urgent: "مستعجلة", critical: "خطر على السلامة" };
@@ -668,11 +777,51 @@
     };
 
     const STATE = {
-      user: null, role: "super_admin",
+      user: null, role: null,
       complaints: [], proposals: [], news: [], pharmacies: [], emergency: [],
       markers: [], utilities: [], lostfound: [], villages: [], bakeries: [], faqs: [], roles: [], settings: {}
     };
     let pickerMap = null, pickerPin = null, opsMap = null, opsLayer = null, chartStatus = null, chartDept = null;
+
+    // مؤقت إنهاء الجلسة تلقائياً بعد 30 دقيقة من الخمول (البند #15)
+    const IDLE_LIMIT_MS = 30 * 60 * 1000;
+    let idleTimer = null;
+    let lastActivityTick = 0;
+
+    function clearIdleTimer() {
+      if (idleTimer) { clearTimeout(idleTimer); idleTimer = null; }
+    }
+    function resetIdleTimer() {
+      if (!STATE.user) return;
+      const now = Date.now();
+      if (now - lastActivityTick < 15000 && idleTimer) return;
+      lastActivityTick = now;
+      clearIdleTimer();
+      idleTimer = setTimeout(async () => {
+        if (!STATE.user) return;
+        try { if (sb) await sb.auth.signOut(); } catch (_) {}
+        resetStateToLogin("تم تسجيل الخروج تلقائياً بعد 30 دقيقة من عدم النشاط حفاظاً على الأمان.");
+      }, IDLE_LIMIT_MS);
+    }
+    ["click", "keydown", "mousemove", "scroll", "touchstart"].forEach((ev) =>
+      window.addEventListener(ev, resetIdleTimer, { passive: true })
+    );
+
+    function resetStateToLogin(msg) {
+      clearIdleTimer();
+      STATE.user = null;
+      STATE.role = null;
+      STATE.complaints = [];
+      STATE.proposals = [];
+      STATE.roles = [];
+      STATE.settings = {};
+      showLogin();
+      if (msg) {
+        const errEl = document.getElementById("login-err");
+        errEl.textContent = msg;
+        errEl.style.display = "block";
+      }
+    }
 
     function toast(msg) {
       document.querySelectorAll(".toast").forEach(e => e.remove());
@@ -683,6 +832,14 @@
       setTimeout(() => d.remove(), 3500);
     }
 
+    // إظهار / إخفاء توكن تلغرام
+    document.getElementById("toggle-tg-token").addEventListener("click", (e) => {
+      const inp = document.getElementById("set-tg-token");
+      const show = inp.type === "password";
+      inp.type = show ? "text" : "password";
+      e.target.textContent = show ? "إخفاء" : "إظهار";
+    });
+
     // Dashboard AR/EN toggle
     document.getElementById("adm-lang-toggle").addEventListener("click", () => {
       const en = document.documentElement.lang !== "en";
@@ -692,6 +849,11 @@
     });
 
     window.switchTab = function(tab) {
+      const allowed = ROLE_TABS[STATE.role] || [];
+      if (STATE.role && !allowed.includes(tab)) {
+        toast("ليس لديك صلاحية للوصول إلى هذا القسم.");
+        return;
+      }
       document.querySelectorAll(".nav-btn").forEach(b => b.classList.toggle("is-active", b.dataset.tab === tab));
       document.querySelectorAll(".tab-pane").forEach(p => p.classList.toggle("is-active", p.id === "tab-" + tab));
       const activeBtn = document.querySelector(`.nav-btn[data-tab="${tab}"] span`);
@@ -705,6 +867,11 @@
 
     async function checkSession() {
       if (!sb) return;
+      sb.auth.onAuthStateChange((event, session) => {
+        if ((event === "SIGNED_OUT" || !session) && STATE.user) {
+          resetStateToLogin();
+        }
+      });
       const { data: { session } } = await sb.auth.getSession();
       if (session) showApp(session.user);
       else showLogin();
@@ -718,6 +885,8 @@
       document.getElementById("login-view").style.display = "none";
       document.getElementById("app-view").style.display = "grid";
       document.getElementById("admin-email-label").textContent = user?.email || "";
+      lastActivityTick = 0;
+      resetIdleTimer();
       loadAllData();
     }
 
@@ -733,21 +902,35 @@
         password: document.getElementById("login-pass").value
       });
       btn.disabled = false;
-      if (error) { errEl.textContent = "بيانات الدخول غير صحيحة: " + error.message; errEl.style.display = "block"; return; }
+      if (error) {
+        errEl.textContent = friendlyError(error, "تعذّر تسجيل الدخول. تحقّق من بياناتك وحاول مجدداً.");
+        errEl.style.display = "block";
+        return;
+      }
+      document.getElementById("login-pass").value = "";
       showApp(data.user);
     });
-    document.getElementById("logout-btn").addEventListener("click", async () => { if (sb) await sb.auth.signOut(); showLogin(); });
+    document.getElementById("logout-btn").addEventListener("click", async () => {
+      if (sb) await sb.auth.signOut();
+      resetStateToLogin();
+    });
     document.getElementById("refresh-all-btn").addEventListener("click", () => loadAllData(true));
 
-    function applyRoleVisibility() {
+    async function applyRoleVisibility() {
       const email = (STATE.user?.email || "").toLowerCase();
-      const match = STATE.roles.find(r => r.email.toLowerCase() === email && r.is_active);
-      STATE.role = match ? match.role : "super_admin";
+      const match = STATE.roles.find(r => String(r.email || "").toLowerCase() === email && r.is_active);
+      if (!match) {
+        try { if (sb) await sb.auth.signOut(); } catch (_) {}
+        resetStateToLogin("هذا الحساب غير مخوّل للوصول إلى لوحة الإدارة. راجع المشرف العام.");
+        return false;
+      }
+      STATE.role = ROLE_TABS[match.role] ? match.role : "ops_officer";
       document.getElementById("role-badge-label").textContent = ROLE_NAMES[STATE.role] || "لوحة الإدارة";
-      const allowed = ROLE_TABS[STATE.role] || ROLE_TABS.super_admin;
+      const allowed = ROLE_TABS[STATE.role];
       document.querySelectorAll(".nav-btn").forEach(b => {
         b.style.display = allowed.includes(b.dataset.tab) ? "flex" : "none";
       });
+      return true;
     }
 
     async function loadAllData(showMsg) {
@@ -782,7 +965,9 @@
       STATE.settings = {};
       (res[12].data || []).forEach(r => STATE.settings[r.key] = r.value);
 
-      applyRoleVisibility();
+      const ok = await applyRoleVisibility();
+      if (!ok) return;
+
       renderOverview();
       renderComplaints();
       renderProposals();
@@ -805,9 +990,9 @@
       const newC = c.filter(x => x.status === "new" || x.urgency === "critical").length;
       const resC = c.filter(x => x.status === "resolved").length;
       const rate = c.length ? Math.round((resC / c.length) * 100) : 0;
-      const rated = c.filter(x => x.rating);
+      const rated = c.filter(x => Number(x.rating) >= 1);
       const avgStars = rated.length ? (rated.reduce((s, x) => s + Number(x.rating), 0) / rated.length).toFixed(1) + " ★" : "—";
-      const geoC = c.filter(x => x.latitude && x.longitude).length;
+      const geoC = c.filter(x => Number.isFinite(Number(x.latitude)) && Number.isFinite(Number(x.longitude)) && x.latitude !== null && x.longitude !== null).length;
 
       document.getElementById("kpi-c-total").textContent = c.length;
       document.getElementById("kpi-c-new").textContent = newC;
@@ -832,10 +1017,9 @@
 
       const tb = document.getElementById("recent-complaints-body");
       tb.innerHTML = c.length
-        ? c.slice(0, 6).map(x => `<tr><td><b dir="ltr">${esc(x.ref_code)}</b></td><td>${esc(x.department)}</td><td>${esc(URG_LABELS[x.urgency]||x.urgency)}</td><td dir="ltr">${esc(x.phone)}</td><td><span class="pill ${ST_PILL[x.status]}">${esc(ST_LABELS[x.status])}</span></td><td>${x.rating ? "★".repeat(x.rating) : "—"}</td><td>${new Date(x.created_at).toLocaleDateString("ar-SY")}</td></tr>`).join("")
+        ? c.slice(0, 6).map(x => `<tr><td><b dir="ltr">${esc(x.ref_code)}</b></td><td>${esc(x.department)}</td><td>${esc(URG_LABELS[x.urgency]||x.urgency)}</td><td dir="ltr">${esc(x.phone)}</td><td><span class="pill ${ST_PILL[x.status] || "pill-info"}">${esc(ST_LABELS[x.status] || x.status)}</span></td><td>${Number(x.rating) >= 1 ? "★".repeat(Math.min(5, Number(x.rating))) : "—"}</td><td>${new Date(x.created_at).toLocaleDateString("ar-SY")}</td></tr>`).join("")
         : `<tr><td colspan="7">لا توجد شكاوى واردة حتى الآن.</td></tr>`;
 
-      // Chart.js Analytics
       if (typeof Chart !== "undefined") {
         const stCounts = ["new","in_review","in_progress","resolved","rejected"].map(k => c.filter(x => x.status === k).length);
         if (chartStatus) chartStatus.destroy();
@@ -875,7 +1059,8 @@
         opsLayer.clearLayers();
       }
       const bounds = [];
-      STATE.complaints.filter(c => c.latitude && c.longitude).forEach(c => {
+      STATE.complaints.filter(c => c.latitude !== null && c.longitude !== null && Number.isFinite(Number(c.latitude)) && Number.isFinite(Number(c.longitude))).forEach(c => {
+        const lat = Number(c.latitude), lng = Number(c.longitude);
         const col = c.status === "resolved" ? "#15803d" : c.urgency === "critical" ? "#b42318" : c.urgency === "urgent" ? "#d97706" : "#072721";
         const icon = L.divIcon({
           className: "ops-pin",
@@ -884,23 +1069,31 @@
         });
         const pop = `<div style="direction:rtl;text-align:right;min-width:210px">
           <strong dir="ltr">${esc(c.ref_code)}</strong> — <b>${esc(c.department)}</b><br>
-          <span style="font-size:12px;color:#555">${esc(c.description.slice(0,110))}</span><br>
+          <span style="font-size:12px;color:#555">${esc(String(c.description || "").slice(0,110))}</span><br>
           <div style="margin-top:8px;display:flex;gap:6px">
-            <button class="btn btn-primary btn-sm" onclick="openReplyModal('complaints',${c.id})">عرض ورد</button>
-            <button class="btn btn-gold btn-sm" onclick="printComplaintA4(${c.id})">طباعة A4</button>
+            <button class="btn btn-primary btn-sm" onclick="openReplyModal('complaints',${Number(c.id)})">عرض ورد</button>
+            <button class="btn btn-gold btn-sm" onclick="printComplaintA4(${Number(c.id)})">طباعة A4</button>
           </div>
         </div>`;
-        L.marker([c.latitude, c.longitude], { icon }).addTo(opsLayer).bindPopup(pop);
-        bounds.push([c.latitude, c.longitude]);
+        L.marker([lat, lng], { icon }).addTo(opsLayer).bindPopup(pop);
+        bounds.push([lat, lng]);
       });
       if (bounds.length) opsMap.fitBounds(bounds, { padding: [35,35], maxZoom: 15 });
     }
 
-    // Printable Official A4 Report (per complaint)
-    window.printComplaintA4 = function(id) {
+    // Printable Official A4 Report (يدعم الروابط المؤقتة للصور الخاصة)
+    window.printComplaintA4 = async function(id) {
       const c = STATE.complaints.find(x => x.id === id);
       if (!c) return;
       const win = window.open("", "_blank");
+      if (!win) return toast("يرجى السماح بالنوافذ المنبثقة لطباعة التقرير.");
+      win.document.write(`<!doctype html><html lang="ar" dir="rtl"><body style="font-family:Tahoma,sans-serif;padding:24px">جارٍ تجهيز التقرير الرسمي للطباعة…</body></html>`);
+
+      const imgSrc = await resolveComplaintImageUrl(c.image_url);
+      const hasGeo = c.latitude !== null && c.longitude !== null && Number.isFinite(Number(c.latitude)) && Number.isFinite(Number(c.longitude));
+      const logoUrl = esc(location.origin + location.pathname.replace("admin.html", "") + "brand/safira-logo.png");
+
+      win.document.open();
       win.document.write(`<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>تقرير شكوى ${esc(c.ref_code)}</title><style>
         @page{size:A4;margin:16mm} body{font-family:Tahoma,Arial,sans-serif;color:#111;line-height:1.7}
         .hdr{display:flex;align-items:center;justify-content:space-between;border-bottom:3px solid #B59B6B;padding-bottom:12px;margin-bottom:18px;background:#072721;color:#fff;padding:16px 20px;border-radius:10px}
@@ -912,18 +1105,18 @@
       </style></head><body>
         <div class="hdr">
           <div><div style="font-size:12px;color:#d8c294">الجمهورية العربية السورية — محافظة حلب</div><div style="font-size:19px;font-weight:700">إدارة منطقة السفيرة — مكتب العمليات والشكاوى</div><div style="font-size:13px;color:#edebe0">بطاقة إحالة ومعالجة شكوى رسمية</div></div>
-          <img src="${location.origin + location.pathname.replace('admin.html','')}brand/safira-logo.png" alt="">
+          <img src="${logoUrl}" alt="">
         </div>
         <table class="grid">
           <tr><th>الرقم المرجعي</th><td dir="ltr" style="font-weight:700">${esc(c.ref_code)}</td><th>تاريخ التقديم</th><td>${new Date(c.created_at).toLocaleString("ar-SY")}</td></tr>
           <tr><th>الجهة المختصة</th><td>${esc(c.department)}</td><th>درجة الاستعجال</th><td>${esc(URG_LABELS[c.urgency]||c.urgency)}</td></tr>
           <tr><th>مقدّم الطلب</th><td>${esc(c.citizen_name || "غير مذكور")}</td><th>رقم الهاتف</th><td dir="ltr">${esc(c.phone)}</td></tr>
-          <tr><th>العنوان</th><td>${esc(c.address || "—")}</td><th>الإحداثيات (GIS)</th><td dir="ltr">${c.latitude ? `${c.latitude}, ${c.longitude}` : "—"}</td></tr>
-          <tr><th>الحالة الحالية</th><td>${esc(ST_LABELS[c.status]||c.status)}</td><th>تقييم المواطن</th><td>${c.rating ? c.rating + " / 5" : "—"}</td></tr>
+          <tr><th>العنوان</th><td>${esc(c.address || "—")}</td><th>الإحداثيات (GIS)</th><td dir="ltr">${hasGeo ? `${Number(c.latitude)}, ${Number(c.longitude)}` : "—"}</td></tr>
+          <tr><th>الحالة الحالية</th><td>${esc(ST_LABELS[c.status]||c.status)}</td><th>تقييم المواطن</th><td>${Number(c.rating) >= 1 ? Number(c.rating) + " / 5" : "—"}</td></tr>
         </table>
         <div class="box"><strong>وصف الشكوى:</strong><p style="margin-top:6px;white-space:pre-wrap">${esc(c.description)}</p></div>
         ${c.admin_reply ? `<div class="box"><strong>الإجراء المتخذ / رد الإدارة:</strong><p style="margin-top:6px;white-space:pre-wrap">${esc(c.admin_reply)}</p></div>` : ""}
-        ${c.image_url ? `<div style="text-align:center;margin:14px 0"><img src="${esc(c.image_url)}" style="max-height:240px;border-radius:8px;border:1px solid #ccc"></div>` : ""}
+        ${imgSrc ? `<div style="text-align:center;margin:14px 0"><img src="${esc(imgSrc)}" style="max-height:240px;border-radius:8px;border:1px solid #ccc"></div>` : ""}
         <div class="sigs"><div>مسؤول مكتب العمليات<br><br>......................</div><div>رئيس الورشة / الجهة المنفذة<br><br>......................</div><div>مدير منطقة السفيرة<br><br>......................</div></div>
         <script>window.onload=()=>window.print();<\/script></body></html>`);
       win.document.close();
@@ -932,8 +1125,9 @@
     // Printable Monthly Statistical A4 Report
     document.getElementById("print-monthly-btn").addEventListener("click", () => {
       const c = STATE.complaints;
-      const byStatus = Object.keys(ST_LABELS).map(k => `<tr><td>${ST_LABELS[k]}</td><td>${c.filter(x=>x.status===k).length}</td></tr>`).join("");
+      const byStatus = Object.keys(ST_LABELS).map(k => `<tr><td>${esc(ST_LABELS[k])}</td><td>${c.filter(x=>x.status===k).length}</td></tr>`).join("");
       const win = window.open("", "_blank");
+      if (!win) return toast("يرجى السماح بالنوافذ المنبثقة لطباعة التقرير.");
       win.document.write(`<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>التقرير الإحصائي - منطقة السفيرة</title><style>
         @page{size:A4;margin:16mm} body{font-family:Tahoma,Arial,sans-serif;color:#111;line-height:1.7}
         .hdr{background:#072721;color:#fff;padding:16px 20px;border-radius:10px;border-bottom:4px solid #B59B6B;margin-bottom:18px}
@@ -954,28 +1148,37 @@
       const flt = document.getElementById("filter-c-status").value;
       const items = flt ? STATE.complaints.filter(x => x.status === flt) : STATE.complaints;
       const tb = document.getElementById("complaints-body");
-      tb.innerHTML = items.length ? items.map(c => `<tr>
-        <td><b dir="ltr">${esc(c.ref_code)}</b><br><small style="color:var(--muted)">${new Date(c.created_at).toLocaleString("ar-SY")}</small></td>
-        <td><strong>${esc(c.department)}</strong><div style="font-size:12.8px;color:#444">${esc(c.description.slice(0,130))}</div>${c.address?`<small style="color:var(--muted)">${esc(c.address)}</small>`:""}</td>
-        <td><span class="pill ${c.urgency==='critical'?'pill-danger':c.urgency==='urgent'?'pill-warn':'pill-info'}">${esc(URG_LABELS[c.urgency]||c.urgency)}</span></td>
-        <td>${esc(c.citizen_name||"—")}<br><a href="tel:${esc(c.phone)}" dir="ltr" style="color:var(--green-600);font-weight:700">${esc(c.phone)}</a></td>
-        <td><span class="pill ${ST_PILL[c.status]}">${esc(ST_LABELS[c.status])}</span>${c.rating?`<div style="color:#B59B6B;font-size:13px;margin-top:3px">${"★".repeat(c.rating)} (${c.rating}/5)</div>`:""}</td>
-        <td class="actions-cell">
-          <button class="btn btn-primary btn-sm" onclick="openReplyModal('complaints',${c.id})">رد</button>
-          <button class="btn btn-gold btn-sm" onclick="printComplaintA4(${c.id})">A4</button>
-          <button class="btn btn-danger btn-sm" onclick="delRow('complaints',${c.id})">حذف</button>
-        </td>
-      </tr>`).join("") : `<tr><td colspan="6">لا توجد شكاوى.</td></tr>`;
+      tb.innerHTML = items.length ? items.map(c => {
+        const tel = safeTel(c.phone);
+        const phoneHtml = tel
+          ? `<a href="tel:${encodeURIComponent(tel)}" dir="ltr" style="color:var(--green-600);font-weight:700">${esc(c.phone)}</a>`
+          : `<span dir="ltr">${esc(c.phone)}</span>`;
+        const stars = Number(c.rating) >= 1 ? Math.min(5, Number(c.rating)) : 0;
+        return `<tr>
+          <td><b dir="ltr">${esc(c.ref_code)}</b><br><small style="color:var(--muted)">${new Date(c.created_at).toLocaleString("ar-SY")}</small></td>
+          <td><strong>${esc(c.department)}</strong><div style="font-size:12.8px;color:#444">${esc(String(c.description || "").slice(0,130))}</div>${c.address?`<small style="color:var(--muted)">${esc(c.address)}</small>`:""}</td>
+          <td><span class="pill ${c.urgency==='critical'?'pill-danger':c.urgency==='urgent'?'pill-warn':'pill-info'}">${esc(URG_LABELS[c.urgency]||c.urgency)}</span></td>
+          <td>${esc(c.citizen_name||"—")}<br>${phoneHtml}</td>
+          <td><span class="pill ${ST_PILL[c.status] || "pill-info"}">${esc(ST_LABELS[c.status] || c.status)}</span>${stars?`<div style="color:#B59B6B;font-size:13px;margin-top:3px">${"★".repeat(stars)} (${stars}/5)</div>`:""}</td>
+          <td class="actions-cell">
+            <button class="btn btn-primary btn-sm" onclick="openReplyModal('complaints',${Number(c.id)})">رد</button>
+            <button class="btn btn-gold btn-sm" onclick="printComplaintA4(${Number(c.id)})">A4</button>
+            <button class="btn btn-danger btn-sm" onclick="delRow('complaints',${Number(c.id)})">حذف</button>
+          </td>
+        </tr>`;
+      }).join("") : `<tr><td colspan="6">لا توجد شكاوى.</td></tr>`;
     }
     document.getElementById("filter-c-status").addEventListener("change", renderComplaints);
     document.getElementById("export-complaints-csv").addEventListener("click", () => {
       const h = ["المرجع","الجهة","الاستعجال","الحالة","الاسم","الهاتف","العنوان","Lat","Lng","الوصف","الرد","التقييم","التاريخ"];
       const rows = STATE.complaints.map(c => [c.ref_code,c.department,URG_LABELS[c.urgency],ST_LABELS[c.status],c.citizen_name,c.phone,c.address,c.latitude,c.longitude,c.description,c.admin_reply,c.rating||"",c.created_at]);
-      const csv = "\uFEFF" + [h, ...rows].map(r => r.map(v => `"${String(v??"").replace(/"/g,'""')}"`).join(",")).join("\n");
+      const csv = "\uFEFF" + [h, ...rows].map(r => r.map(safeCsvCell).join(",")).join("\n");
+      const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8;" }));
       const a = document.createElement("a");
-      a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8;" }));
+      a.href = url;
       a.download = `alsafira_complaints_${new Date().toISOString().slice(0,10)}.csv`;
       a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 5000);
     });
 
     function renderProposals() {
@@ -983,14 +1186,14 @@
       tb.innerHTML = STATE.proposals.length ? STATE.proposals.map(p => `<tr>
         <td><b dir="ltr">${esc(p.ref_code)}</b></td>
         <td><span class="pill pill-info">${p.proposal_type==="event"?"فعالية":"مشروع"}</span></td>
-        <td><strong>${esc(p.title)}</strong><div style="font-size:12.5px;color:#444">${esc(p.description.slice(0,120))}</div></td>
+        <td><strong>${esc(p.title)}</strong><div style="font-size:12.5px;color:#444">${esc(String(p.description || "").slice(0,120))}</div></td>
         <td>${esc(p.citizen_name)}<br><span dir="ltr">${esc(p.phone)}</span></td>
-        <td><span class="pill ${ST_PILL[p.status]}">${esc(ST_LABELS[p.status])}</span></td>
-        <td class="actions-cell"><button class="btn btn-primary btn-sm" onclick="openReplyModal('proposals',${p.id})">رد</button><button class="btn btn-danger btn-sm" onclick="delRow('proposals',${p.id})">حذف</button></td>
+        <td><span class="pill ${ST_PILL[p.status] || "pill-info"}">${esc(ST_LABELS[p.status] || p.status)}</span></td>
+        <td class="actions-cell"><button class="btn btn-primary btn-sm" onclick="openReplyModal('proposals',${Number(p.id)})">رد</button><button class="btn btn-danger btn-sm" onclick="delRow('proposals',${Number(p.id)})">حذف</button></td>
       </tr>`).join("") : `<tr><td colspan="6">لا توجد مقترحات.</td></tr>`;
     }
 
-    window.openReplyModal = function(table, id) {
+    window.openReplyModal = async function(table, id) {
       const item = (table === "complaints" ? STATE.complaints : STATE.proposals).find(x => x.id === id);
       if (!item) return;
       document.getElementById("modal-table").value = table;
@@ -1001,33 +1204,57 @@
       const pBtn = document.getElementById("modal-print-a4");
       pBtn.style.display = table === "complaints" ? "inline-flex" : "none";
       pBtn.onclick = () => printComplaintA4(id);
+
       let det = `<div><strong>المرجع:</strong> <bdi dir="ltr">${esc(item.ref_code)}</bdi> | <strong>الهاتف:</strong> <bdi dir="ltr">${esc(item.phone)}</bdi></div>`;
       if (table === "complaints") {
-        if (item.latitude && item.longitude) det += `<div><a href="https://www.google.com/maps?q=${item.latitude},${item.longitude}" target="_blank" style="color:var(--green-600);font-weight:700;text-decoration:underline">📍 فتح الموقع على خرائط Google (${item.latitude}, ${item.longitude})</a></div>`;
-        if (item.rating) det += `<div style="margin-top:4px;color:#8c7548;font-weight:700">تقييم المواطن: ${"★".repeat(item.rating)} (${item.rating}/5) ${item.rating_note ? "— " + esc(item.rating_note) : ""}</div>`;
-        if (item.image_url) det += `<div style="margin-top:8px"><a href="${esc(item.image_url)}" target="_blank"><img src="${esc(item.image_url)}" style="max-height:170px;border-radius:10px"></a></div>`;
+        const hasGeo = item.latitude !== null && item.longitude !== null && Number.isFinite(Number(item.latitude)) && Number.isFinite(Number(item.longitude));
+        if (hasGeo) {
+          const lat = Number(item.latitude), lng = Number(item.longitude);
+          det += `<div><a href="https://www.google.com/maps?q=${lat},${lng}" target="_blank" rel="noopener noreferrer" style="color:var(--green-600);font-weight:700;text-decoration:underline">📍 فتح الموقع على خرائط Google (${lat}, ${lng})</a></div>`;
+        }
+        const stars = Number(item.rating) >= 1 ? Math.min(5, Number(item.rating)) : 0;
+        if (stars) det += `<div style="margin-top:4px;color:#8c7548;font-weight:700">تقييم المواطن: ${"★".repeat(stars)} (${stars}/5) ${item.rating_note ? "— " + esc(item.rating_note) : ""}</div>`;
+        if (item.image_url) det += `<div id="modal-img-slot" style="margin-top:8px;color:var(--muted);font-size:12.5px">جارٍ تحميل الصورة المرفقة بأمان…</div>`;
       }
       det += `<div style="margin-top:8px;white-space:pre-wrap"><strong>التفاصيل:</strong>\n${esc(item.description)}</div>`;
       document.getElementById("modal-details").innerHTML = det;
       document.getElementById("reply-modal").classList.add("is-open");
+
+      if (table === "complaints" && item.image_url) {
+        const slot = document.getElementById("modal-img-slot");
+        const signed = await resolveComplaintImageUrl(item.image_url);
+        if (slot) {
+          slot.innerHTML = signed
+            ? `<a href="${esc(signed)}" target="_blank" rel="noopener noreferrer"><img src="${esc(signed)}" alt="مرفق الشكوى" style="max-height:170px;border-radius:10px"></a>`
+            : `<span style="color:var(--danger)">تعذّر تحميل الصورة المرفقة.</span>`;
+        }
+      }
     };
     document.getElementById("modal-close").addEventListener("click", () => document.getElementById("reply-modal").classList.remove("is-open"));
     document.getElementById("modal-form").addEventListener("submit", async (e) => {
       e.preventDefault();
       const table = document.getElementById("modal-table").value;
+      if (table !== "complaints" && table !== "proposals") return;
       const id = Number(document.getElementById("modal-id").value);
       const { error } = await sb.from(table).update({
         status: document.getElementById("modal-status").value,
         admin_reply: document.getElementById("modal-reply").value.trim(),
         updated_at: new Date().toISOString()
       }).eq("id", id);
-      if (error) return alert("خطأ: " + error.message);
+      if (error) return alert(friendlyError(error, "تعذّر حفظ التحديث."));
       document.getElementById("reply-modal").classList.remove("is-open");
       toast("تم حفظ التحديث والرد ✓");
       loadAllData();
     });
 
     async function uploadMedia(folder, file) {
+      if (!file) throw new Error("No file selected");
+      if (file.size > MAX_MEDIA_BYTES) {
+        throw new Error("payload too large");
+      }
+      if (file.type && !ALLOWED_MEDIA_MIMES.has(file.type)) {
+        throw new Error("mime not allowed");
+      }
       const ext = (file.name.split(".").pop() || "jpg").toLowerCase().replace(/[^a-z0-9]/g, "");
       const path = `${folder}/${Date.now()}-${Math.random().toString(36).slice(2,7)}.${ext||"jpg"}`;
       const { error } = await sb.storage.from("portal-media").upload(path, file, { upsert: true });
@@ -1041,7 +1268,7 @@
         <td><strong>${esc(n.title)}</strong>${n.title_en?`<br><small dir="ltr" style="color:var(--muted)">${esc(n.title_en)}</small>`:""}</td>
         <td><span class="pill pill-info">${esc(TYPE_LABELS[n.type]||n.type)}</span></td>
         <td>${esc(n.published_at)}</td><td>${n.is_pinned?"✓":"—"}</td>
-        <td class="actions-cell"><button class="btn btn-outline btn-sm" onclick="editNews(${n.id})">تعديل</button><button class="btn btn-danger btn-sm" onclick="delRow('news_posts',${n.id})">حذف</button></td>
+        <td class="actions-cell"><button class="btn btn-outline btn-sm" onclick="editNews(${Number(n.id)})">تعديل</button><button class="btn btn-danger btn-sm" onclick="delRow('news_posts',${Number(n.id)})">حذف</button></td>
       </tr>`).join("") || `<tr><td colspan="5">لا توجد منشورات.</td></tr>`;
     }
     window.editNews = (id) => {
@@ -1063,7 +1290,7 @@
     document.getElementById("news-form").addEventListener("submit", async (e) => {
       e.preventDefault();
       try {
-        let img = document.getElementById("news-image-url").value.trim();
+        let img = safeHttpUrl(document.getElementById("news-image-url").value.trim());
         const f = document.getElementById("news-file").files[0];
         if (f) img = await uploadMedia("news", f);
         const payload = {
@@ -1082,7 +1309,7 @@
         const { error } = id ? await sb.from("news_posts").update(payload).eq("id", Number(id)) : await sb.from("news_posts").insert(payload);
         if (error) throw error;
         document.getElementById("news-reset-btn").click(); toast("تم نشر المنشور ✓"); loadAllData();
-      } catch (err) { alert("خطأ: " + err.message); }
+      } catch (err) { alert(friendlyError(err, "تعذّر حفظ المنشور.")); }
     });
 
     // Utilities CRUD
@@ -1091,7 +1318,7 @@
         <td><strong>${esc(u.area_name)}</strong></td>
         <td><span class="pill pill-info">${u.utility_type==="electricity"?"كهرباء":"مياه"}</span></td>
         <td>${esc(u.schedule_text)}</td><td>${esc(u.status_label)}</td>
-        <td class="actions-cell"><button class="btn btn-outline btn-sm" onclick="editUtil(${u.id})">تعديل</button><button class="btn btn-danger btn-sm" onclick="delRow('utility_schedules',${u.id})">حذف</button></td>
+        <td class="actions-cell"><button class="btn btn-outline btn-sm" onclick="editUtil(${Number(u.id)})">تعديل</button><button class="btn btn-danger btn-sm" onclick="delRow('utility_schedules',${Number(u.id)})">حذف</button></td>
       </tr>`).join("") || `<tr><td colspan="5">لا توجد جداول.</td></tr>`;
     }
     window.editUtil = (id) => {
@@ -1120,7 +1347,7 @@
       };
       const id = document.getElementById("util-id").value;
       const { error } = id ? await sb.from("utility_schedules").update(payload).eq("id", Number(id)) : await sb.from("utility_schedules").insert(payload);
-      if (error) return alert("خطأ: " + error.message);
+      if (error) return alert(friendlyError(error, "تعذّر حفظ الجدول."));
       document.getElementById("util-reset-btn").click(); toast("تم حفظ الجدول ✓"); loadAllData();
     });
 
@@ -1130,7 +1357,7 @@
         <td><span class="pill pill-info">${x.item_type==="found"?"موجود":"مفقود"}</span></td>
         <td><strong>${esc(x.title)}</strong></td><td>${esc(x.location)}</td>
         <td><span class="pill ${x.status==='open'?'pill-ok':'pill-warn'}">${x.status==='open'?'متاح':'تم التسليم'}</span></td>
-        <td class="actions-cell"><button class="btn btn-outline btn-sm" onclick="editLF(${x.id})">تعديل</button><button class="btn btn-danger btn-sm" onclick="delRow('lost_found',${x.id})">حذف</button></td>
+        <td class="actions-cell"><button class="btn btn-outline btn-sm" onclick="editLF(${Number(x.id)})">تعديل</button><button class="btn btn-danger btn-sm" onclick="delRow('lost_found',${Number(x.id)})">حذف</button></td>
       </tr>`).join("") || `<tr><td colspan="5">لا توجد سجلات.</td></tr>`;
     }
     window.editLF = (id) => {
@@ -1152,7 +1379,7 @@
     document.getElementById("lf-form").addEventListener("submit", async (e) => {
       e.preventDefault();
       try {
-        let img = document.getElementById("lf-img-url").value;
+        let img = safeHttpUrl(document.getElementById("lf-img-url").value);
         const f = document.getElementById("lf-file").files[0];
         if (f) img = await uploadMedia("lostfound", f);
         const payload = {
@@ -1171,7 +1398,7 @@
         const { error } = id ? await sb.from("lost_found").update(payload).eq("id", Number(id)) : await sb.from("lost_found").insert(payload);
         if (error) throw error;
         document.getElementById("lf-reset-btn").click(); toast("تم حفظ سجل المفقودات ✓"); loadAllData();
-      } catch (err) { alert("خطأ: " + err.message); }
+      } catch (err) { alert(friendlyError(err, "تعذّر حفظ سجل المفقودات.")); }
     });
 
     // Pharmacies CRUD
@@ -1179,7 +1406,7 @@
       document.getElementById("ph-list-body").innerHTML = STATE.pharmacies.map(p => `<tr>
         <td><strong>${esc(p.name)}</strong></td><td>${esc(p.address)}</td><td dir="ltr">${esc(p.phone)}</td><td>${esc(p.shift_date)}</td>
         <td>${p.is_on_duty_today?'<span class="pill pill-ok">اليوم</span>':'—'}</td>
-        <td class="actions-cell"><button class="btn btn-outline btn-sm" onclick="editPh(${p.id})">تعديل</button><button class="btn btn-danger btn-sm" onclick="delRow('pharmacies',${p.id})">حذف</button></td>
+        <td class="actions-cell"><button class="btn btn-outline btn-sm" onclick="editPh(${Number(p.id)})">تعديل</button><button class="btn btn-danger btn-sm" onclick="delRow('pharmacies',${Number(p.id)})">حذف</button></td>
       </tr>`).join("") || `<tr><td colspan="6">لا توجد صيدليات.</td></tr>`;
     }
     window.editPh = (id) => {
@@ -1208,15 +1435,15 @@
       };
       const id = document.getElementById("ph-id").value;
       const { error } = id ? await sb.from("pharmacies").update(payload).eq("id", Number(id)) : await sb.from("pharmacies").insert(payload);
-      if (error) return alert("خطأ: " + error.message);
+      if (error) return alert(friendlyError(error, "تعذّر حفظ الصيدلية."));
       document.getElementById("ph-reset-btn").click(); toast("تم حفظ الصيدلية ✓"); loadAllData();
     });
 
     // Emergency CRUD
     function renderEmergency() {
       document.getElementById("em-list-body").innerHTML = STATE.emergency.map(e => `<tr>
-        <td>${e.sort_order}</td><td><strong>${esc(e.title)}</strong></td><td dir="ltr">${esc(e.phone)}</td><td>${e.has_whatsapp?"✓":"—"}</td>
-        <td class="actions-cell"><button class="btn btn-outline btn-sm" onclick="editEm(${e.id})">تعديل</button><button class="btn btn-danger btn-sm" onclick="delRow('emergency_contacts',${e.id})">حذف</button></td>
+        <td>${Number(e.sort_order) || 0}</td><td><strong>${esc(e.title)}</strong></td><td dir="ltr">${esc(e.phone)}</td><td>${e.has_whatsapp?"✓":"—"}</td>
+        <td class="actions-cell"><button class="btn btn-outline btn-sm" onclick="editEm(${Number(e.id)})">تعديل</button><button class="btn btn-danger btn-sm" onclick="delRow('emergency_contacts',${Number(e.id)})">حذف</button></td>
       </tr>`).join("") || `<tr><td colspan="5">لا توجد أرقام.</td></tr>`;
     }
     window.editEm = (id) => {
@@ -1240,7 +1467,7 @@
       };
       const id = document.getElementById("em-id").value;
       const { error } = id ? await sb.from("emergency_contacts").update(payload).eq("id", Number(id)) : await sb.from("emergency_contacts").insert(payload);
-      if (error) return alert("خطأ: " + error.message);
+      if (error) return alert(friendlyError(error, "تعذّر حفظ رقم الطوارئ."));
       document.getElementById("em-reset-btn").click(); toast("تم حفظ الرقم ✓"); loadAllData();
     });
 
@@ -1248,7 +1475,7 @@
     function renderVillages() {
       document.getElementById("vil-list-body").innerHTML = STATE.villages.map(v => `<tr>
         <td><strong>${esc(v.village_name)}</strong></td><td>${esc(v.subdistrict)}</td><td>${esc(v.mukhtar_name)}</td><td dir="ltr">${esc(v.phone||"—")}</td>
-        <td class="actions-cell"><button class="btn btn-outline btn-sm" onclick="editVil(${v.id})">تعديل</button><button class="btn btn-danger btn-sm" onclick="delRow('villages_mukhtars',${v.id})">حذف</button></td>
+        <td class="actions-cell"><button class="btn btn-outline btn-sm" onclick="editVil(${Number(v.id)})">تعديل</button><button class="btn btn-danger btn-sm" onclick="delRow('villages_mukhtars',${Number(v.id)})">حذف</button></td>
       </tr>`).join("") || `<tr><td colspan="5">لا توجد قرى.</td></tr>`;
     }
     window.editVil = (id) => {
@@ -1274,7 +1501,7 @@
       };
       const id = document.getElementById("vil-id").value;
       const { error } = id ? await sb.from("villages_mukhtars").update(payload).eq("id", Number(id)) : await sb.from("villages_mukhtars").insert(payload);
-      if (error) return alert("خطأ: " + error.message);
+      if (error) return alert(friendlyError(error, "تعذّر حفظ بيانات القرية."));
       document.getElementById("vil-reset-btn").click(); toast("تم حفظ القرية ✓"); loadAllData();
     });
 
@@ -1283,7 +1510,7 @@
       document.getElementById("bk-list-body").innerHTML = STATE.bakeries.map(b => `<tr>
         <td><span class="pill pill-info">${b.entry_type==="bakery"?"فرن":"مواصلات"}</span></td>
         <td><strong>${esc(b.name)}</strong></td><td>${esc(b.location_or_route)}</td><td>${esc(b.working_hours)}</td>
-        <td class="actions-cell"><button class="btn btn-outline btn-sm" onclick="editBk(${b.id})">تعديل</button><button class="btn btn-danger btn-sm" onclick="delRow('bakeries_transit',${b.id})">حذف</button></td>
+        <td class="actions-cell"><button class="btn btn-outline btn-sm" onclick="editBk(${Number(b.id)})">تعديل</button><button class="btn btn-danger btn-sm" onclick="delRow('bakeries_transit',${Number(b.id)})">حذف</button></td>
       </tr>`).join("") || `<tr><td colspan="5">لا توجد سجلات.</td></tr>`;
     }
     window.editBk = (id) => {
@@ -1313,7 +1540,7 @@
       };
       const id = document.getElementById("bk-id").value;
       const { error } = id ? await sb.from("bakeries_transit").update(payload).eq("id", Number(id)) : await sb.from("bakeries_transit").insert(payload);
-      if (error) return alert("خطأ: " + error.message);
+      if (error) return alert(friendlyError(error, "تعذّر حفظ السجل."));
       document.getElementById("bk-reset-btn").click(); toast("تم الحفظ ✓"); loadAllData();
     });
 
@@ -1322,7 +1549,7 @@
       document.getElementById("faq-list-body").innerHTML = STATE.faqs.map(f => `<tr>
         <td><span class="pill pill-info">${esc(f.category)}</span></td>
         <td><strong>${esc(f.question_ar)}</strong></td>
-        <td class="actions-cell"><button class="btn btn-outline btn-sm" onclick="editFaq(${f.id})">تعديل</button><button class="btn btn-danger btn-sm" onclick="delRow('faqs',${f.id})">حذف</button></td>
+        <td class="actions-cell"><button class="btn btn-outline btn-sm" onclick="editFaq(${Number(f.id)})">تعديل</button><button class="btn btn-danger btn-sm" onclick="delRow('faqs',${Number(f.id)})">حذف</button></td>
       </tr>`).join("") || `<tr><td colspan="3">لا توجد أسئلة.</td></tr>`;
     }
     window.editFaq = (id) => {
@@ -1348,7 +1575,7 @@
       };
       const id = document.getElementById("faq-id").value;
       const { error } = id ? await sb.from("faqs").update(payload).eq("id", Number(id)) : await sb.from("faqs").insert(payload);
-      if (error) return alert("خطأ: " + error.message);
+      if (error) return alert(friendlyError(error, "تعذّر حفظ السؤال."));
       document.getElementById("faq-reset-btn").click(); toast("تم حفظ السؤال ✓"); loadAllData();
     });
 
@@ -1372,9 +1599,9 @@
     }
     function renderMarkers() {
       document.getElementById("mk-list-body").innerHTML = STATE.markers.map(m => `<tr>
-        <td><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${esc(m.color)};margin-inline-end:6px"></span><strong>${esc(m.name)}</strong></td>
+        <td><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${safeColor(m.color)};margin-inline-end:6px"></span><strong>${esc(m.name)}</strong></td>
         <td>${esc(m.category)}</td><td dir="ltr">${Number(m.lat).toFixed(5)}, ${Number(m.lng).toFixed(5)}</td><td dir="ltr">${esc(m.phone||"—")}</td>
-        <td class="actions-cell"><button class="btn btn-outline btn-sm" onclick="editMk(${m.id})">تعديل</button><button class="btn btn-danger btn-sm" onclick="delRow('map_markers',${m.id})">حذف</button></td>
+        <td class="actions-cell"><button class="btn btn-outline btn-sm" onclick="editMk(${Number(m.id)})">تعديل</button><button class="btn btn-danger btn-sm" onclick="delRow('map_markers',${Number(m.id)})">حذف</button></td>
       </tr>`).join("") || `<tr><td colspan="5">لا توجد نقاط.</td></tr>`;
     }
     window.editMk = (id) => {
@@ -1383,33 +1610,39 @@
       document.getElementById("mk-name").value = m.name;
       document.getElementById("mk-name-en").value = m.name_en || "";
       document.getElementById("mk-cat").value = m.category;
-      document.getElementById("mk-color").value = m.color || "#072721";
+      document.getElementById("mk-color").value = safeColor(m.color);
       document.getElementById("mk-lat").value = m.lat;
       document.getElementById("mk-lng").value = m.lng;
       document.getElementById("mk-phone").value = m.phone || "";
       document.getElementById("mk-desc").value = m.description || "";
-      if (pickerMap && pickerPin) { pickerPin.setLatLng([m.lat, m.lng]); pickerMap.setView([m.lat, m.lng], 15); }
+      if (pickerMap && pickerPin && Number.isFinite(Number(m.lat)) && Number.isFinite(Number(m.lng))) {
+        pickerPin.setLatLng([Number(m.lat), Number(m.lng)]);
+        pickerMap.setView([Number(m.lat), Number(m.lng)], 15);
+      }
     };
     document.getElementById("mk-reset-btn").addEventListener("click", () => { document.getElementById("mk-form").reset(); document.getElementById("mk-id").value = ""; document.getElementById("mk-lat").value = "36.0769"; document.getElementById("mk-lng").value = "37.3725"; });
     document.getElementById("mk-form").addEventListener("submit", async (e) => {
       e.preventDefault();
+      const lat = Number(document.getElementById("mk-lat").value);
+      const lng = Number(document.getElementById("mk-lng").value);
+      if (!Number.isFinite(lat) || !Number.isFinite(lng) || lat < -90 || lat > 90 || lng < -180 || lng > 180) {
+        return alert("إحداثيات غير صالحة.");
+      }
       const payload = {
         name: document.getElementById("mk-name").value.trim(),
         name_en: document.getElementById("mk-name-en").value.trim(),
         category: document.getElementById("mk-cat").value,
-        color: document.getElementById("mk-color").value,
-        lat: Number(document.getElementById("mk-lat").value),
-        lng: Number(document.getElementById("mk-lng").value),
+        color: safeColor(document.getElementById("mk-color").value),
+        lat, lng,
         phone: document.getElementById("mk-phone").value.trim(),
         description: document.getElementById("mk-desc").value.trim()
       };
       const id = document.getElementById("mk-id").value;
       const { error } = id ? await sb.from("map_markers").update(payload).eq("id", Number(id)) : await sb.from("map_markers").insert(payload);
-      if (error) return alert("خطأ: " + error.message);
+      if (error) return alert(friendlyError(error, "تعذّر حفظ النقطة."));
       document.getElementById("mk-reset-btn").click(); toast("تم حفظ النقطة ✓"); loadAllData();
     });
 
-    // Download sample Excel template for GIS batch import
     document.getElementById("dl-excel-tpl").addEventListener("click", () => {
       const sample = [
         { name: "نقطة نموذجية في السفيرة", name_en: "Sample Point Al-Safira", category: "دائرة حكومية", lat: 36.0775, lng: 37.3730, color: "#072721", phone: "", description: "مثال لاستيراد نقاط QGIS/Excel" }
@@ -1420,28 +1653,30 @@
       XLSX.writeFile(wb, "alsafira_gis_template.xlsx");
     });
 
-    // Execute Excel / CSV / GeoJSON Batch Import
     document.getElementById("batch-import-btn").addEventListener("click", async () => {
       const file = document.getElementById("batch-import-file").files[0];
       if (!file) return alert("اختر ملف Excel أو CSV أو GeoJSON أولاً.");
+      if (file.size > 5 * 1024 * 1024) return alert("حجم ملف الاستيراد يتجاوز 5 ميغابايت.");
       try {
         let rows = [];
-        const ext = file.name.split(".").pop().toLowerCase();
+        const ext = (file.name.split(".").pop() || "").toLowerCase();
         if (ext === "geojson" || ext === "json") {
           const geo = JSON.parse(await file.text());
-          const feats = geo.features || [];
+          const feats = Array.isArray(geo.features) ? geo.features : [];
           feats.forEach(ft => {
-            if (!ft.geometry || ft.geometry.type !== "Point") return;
-            const [lng, lat] = ft.geometry.coordinates;
+            if (!ft.geometry || ft.geometry.type !== "Point" || !Array.isArray(ft.geometry.coordinates)) return;
+            const [lngRaw, latRaw] = ft.geometry.coordinates;
+            const lat = Number(latRaw), lng = Number(lngRaw);
+            if (!Number.isFinite(lat) || !Number.isFinite(lng) || lat < -90 || lat > 90 || lng < -180 || lng > 180) return;
             const p = ft.properties || {};
             rows.push({
-              name: p.name || p.Name || p.title || "نقطة مستوردة",
-              name_en: p.name_en || "",
-              category: p.category || p.type || "دائرة حكومية",
-              lat: Number(lat), lng: Number(lng),
-              color: p.color || "#072721",
-              phone: String(p.phone || ""),
-              description: String(p.description || p.notes || "")
+              name: String(p.name || p.Name || p.title || "نقطة مستوردة").slice(0, 180),
+              name_en: String(p.name_en || "").slice(0, 180),
+              category: String(p.category || p.type || "دائرة حكومية").slice(0, 80),
+              lat, lng,
+              color: safeColor(p.color),
+              phone: String(p.phone || "").slice(0, 40),
+              description: String(p.description || p.notes || "").slice(0, 500)
             });
           });
         } else {
@@ -1450,15 +1685,15 @@
           raw.forEach(r => {
             const lat = Number(r.lat ?? r.Lat ?? r.latitude ?? r.Y ?? r.y);
             const lng = Number(r.lng ?? r.Lng ?? r.lon ?? r.longitude ?? r.X ?? r.x);
-            if (Number.isNaN(lat) || Number.isNaN(lng)) return;
+            if (!Number.isFinite(lat) || !Number.isFinite(lng) || lat < -90 || lat > 90 || lng < -180 || lng > 180) return;
             rows.push({
-              name: String(r.name || r.Name || r["الاسم"] || "نقطة مستوردة"),
-              name_en: String(r.name_en || ""),
-              category: String(r.category || r["التصنيف"] || "دائرة حكومية"),
+              name: String(r.name || r.Name || r["الاسم"] || "نقطة مستوردة").slice(0, 180),
+              name_en: String(r.name_en || "").slice(0, 180),
+              category: String(r.category || r["التصنيف"] || "دائرة حكومية").slice(0, 80),
               lat, lng,
-              color: String(r.color || "#072721"),
-              phone: String(r.phone || r["الهاتف"] || ""),
-              description: String(r.description || r["الوصف"] || "")
+              color: safeColor(r.color),
+              phone: String(r.phone || r["الهاتف"] || "").slice(0, 40),
+              description: String(r.description || r["الوصف"] || "").slice(0, 500)
             });
           });
         }
@@ -1469,7 +1704,7 @@
         document.getElementById("batch-import-file").value = "";
         loadAllData();
       } catch (err) {
-        alert("خطأ أثناء الاستيراد: " + err.message);
+        alert(friendlyError(err, "تعذّر استيراد الملف. تحقّق من الصيغة والأعمدة."));
       }
     });
 
@@ -1478,18 +1713,19 @@
       document.getElementById("roles-list-body").innerHTML = STATE.roles.map(r => `<tr>
         <td><strong>${esc(r.full_name || "—")}</strong></td><td dir="ltr">${esc(r.email)}</td>
         <td><span class="pill pill-info">${esc(ROLE_NAMES[r.role]||r.role)}</span></td>
-        <td><button class="btn btn-danger btn-sm" onclick="delRow('user_roles',${r.id})">إزالة</button></td>
-      </tr>`).join("") || `<tr><td colspan="4">لم تُضف أدوار فرعية بعد (جميع المستخدمين المسجلين يملكون صلاحية مشرف عام افتراضياً).</td></tr>`;
+        <td><button class="btn btn-danger btn-sm" onclick="delRow('user_roles',${Number(r.id)})">إزالة</button></td>
+      </tr>`).join("") || `<tr><td colspan="4">لا توجد أدوار مسجّلة.</td></tr>`;
     }
     document.getElementById("role-form").addEventListener("submit", async (e) => {
       e.preventDefault();
       const payload = {
         email: document.getElementById("rl-email").value.trim().toLowerCase(),
         full_name: document.getElementById("rl-name").value.trim(),
-        role: document.getElementById("rl-role").value
+        role: document.getElementById("rl-role").value,
+        is_active: true
       };
       const { error } = await sb.from("user_roles").upsert(payload, { onConflict: "email" });
-      if (error) return alert("خطأ: " + error.message);
+      if (error) return alert(friendlyError(error, "تعذّر حفظ صلاحية الموظف."));
       document.getElementById("role-form").reset(); toast("تم حفظ صلاحية الموظف ✓"); loadAllData();
     });
 
@@ -1511,26 +1747,26 @@
     document.getElementById("settings-form").addEventListener("submit", async (e) => {
       e.preventDefault();
       try {
-        let dirPhoto = document.getElementById("set-dir-photo").value.trim();
+        let dirPhoto = safeHttpUrl(document.getElementById("set-dir-photo").value.trim());
         const f = document.getElementById("set-dir-file").files[0];
         if (f) dirPhoto = await uploadMedia("brand", f);
         const pairs = [
-          ["facebook_url", document.getElementById("set-fb").value.trim()],
-          ["telegram_url", document.getElementById("set-tg").value.trim()],
-          ["whatsapp_url", document.getElementById("set-wa").value.trim()],
+          ["facebook_url", safeHttpUrl(document.getElementById("set-fb").value.trim())],
+          ["telegram_url", safeHttpUrl(document.getElementById("set-tg").value.trim())],
+          ["whatsapp_url", safeHttpUrl(document.getElementById("set-wa").value.trim())],
           ["ops_phone", document.getElementById("set-phone").value.trim()],
           ["director_name", document.getElementById("set-dir-name").value.trim()],
           ["director_role", document.getElementById("set-dir-role").value.trim()],
           ["director_photo", dirPhoto],
-          ["plan_pdf_url", document.getElementById("set-plan-pdf").value.trim()],
-          ["plan_img_url", document.getElementById("set-plan-img").value.trim()],
+          ["plan_pdf_url", safeHttpUrl(document.getElementById("set-plan-pdf").value.trim())],
+          ["plan_img_url", safeHttpUrl(document.getElementById("set-plan-img").value.trim())],
           ["telegram_bot_token", document.getElementById("set-tg-token").value.trim()],
           ["telegram_chat_id", document.getElementById("set-tg-chat").value.trim()]
         ].map(([key, value]) => ({ key, value, updated_at: new Date().toISOString() }));
         const { error } = await sb.from("site_settings").upsert(pairs, { onConflict: "key" });
         if (error) throw error;
         toast("تم حفظ الإعدادات ✓"); loadAllData();
-      } catch (err) { alert("خطأ: " + err.message); }
+      } catch (err) { alert(friendlyError(err, "تعذّر حفظ الإعدادات.")); }
     });
 
     document.getElementById("test-tg-btn").addEventListener("click", async () => {
@@ -1538,21 +1774,33 @@
       const chat = document.getElementById("set-tg-chat").value.trim();
       if (!token || !chat) return alert("أدخل Bot Token و Chat ID أولاً.");
       try {
-        const res = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
+        const res = await fetch(`https://api.telegram.org/bot${encodeURIComponent(token)}/sendMessage`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ chat_id: chat, text: "✅ اختبار ناجح: تم ربط لوحة عمليات بوابة منطقة السفيرة الرقمية مع تلغرام." })
         });
         const j = await res.json();
-        if (!j.ok) throw new Error(j.description || "Telegram API error");
+        if (!j.ok) throw new Error("Telegram API error");
         toast("تم إرسال الرسالة التجريبية إلى تلغرام بنجاح ✓");
-      } catch (err) { alert("تعذّر الإرسال لتلغرام: " + err.message); }
+      } catch (err) { alert(friendlyError(err, "تعذّر الإرسال إلى تلغرام. تحقّق من Bot Token و Chat ID.")); }
     });
 
+    const ALLOWED_DELETE_TABLES = new Set([
+      "complaints", "proposals", "news_posts", "utility_schedules", "lost_found",
+      "pharmacies", "emergency_contacts", "villages_mukhtars", "bakeries_transit",
+      "faqs", "map_markers", "user_roles"
+    ]);
     window.delRow = async (table, id) => {
+      if (!ALLOWED_DELETE_TABLES.has(table)) return;
+      if (table === "user_roles") {
+        const target = STATE.roles.find(r => r.id === id);
+        if (target && String(target.email || "").toLowerCase() === String(STATE.user?.email || "").toLowerCase()) {
+          return alert("لا يمكنك حذف صلاحية حسابك الحالي حتى لا يُغلق دخولك للوحة.");
+        }
+      }
       if (!confirm("هل أنت متأكد من الحذف نهائياً؟")) return;
-      const { error } = await sb.from(table).delete().eq("id", id);
-      if (error) return alert("خطأ: " + error.message);
+      const { error } = await sb.from(table).delete().eq("id", Number(id));
+      if (error) return alert(friendlyError(error, "تعذّر تنفيذ الحذف."));
       toast("تم الحذف ✓"); loadAllData();
     };
 
