@@ -12,20 +12,72 @@
       sb = window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY);
       window.portalSupabase = sb;
     } catch (e) {
-      console.warn("Supabase init error:", e);
+      console.warn("Supabase init error");
     }
   }
 
+  // ----------------------------------------------------------
+  // Security & Sanitization Helpers (XSS / URL / Digits / Errors)
+  // ----------------------------------------------------------
   const esc = (s) =>
     String(s ?? "")
       .replace(/&/g, "&amp;")
       .replace(/</g, "&lt;")
       .replace(/>/g, "&gt;")
-      .replace(/"/g, "&quot;");
-  const cleanPhone = (p) => String(p || "").replace(/[^\d+]/g, "");
-  const waDigits = (p) => String(p || "").replace(/\D/g, "");
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+
+  const toLatinDigits = (s) =>
+    String(s ?? "")
+      .replace(/[\u0660-\u0669]/g, (d) => String(d.charCodeAt(0) - 0x0660))
+      .replace(/[\u06F0-\u06F9]/g, (d) => String(d.charCodeAt(0) - 0x06F0));
+
+  const cleanPhone = (p) => toLatinDigits(p).replace(/[^\d+]/g, "");
+  const waDigits = (p) => toLatinDigits(p).replace(/\D/g, "");
   const isEn = () => (window.PORTAL_I18N ? window.PORTAL_I18N.getLang() === "en" : false);
   const tr = (ar, en) => (isEn() && en ? en : ar);
+
+  const safeColor = (col) =>
+    /^#[0-9a-fA-F]{3,8}$/.test(String(col || "").trim()) ? String(col).trim() : "#072721";
+
+  const safeHttpUrl = (u) => {
+    const s = String(u || "").trim();
+    if (!s) return "";
+    if (/^(javascript|data|vbscript|file):/i.test(s)) return "";
+    if (/^https?:\/\//i.test(s) || /^(\/|\.\/|\.\.\/)/.test(s)) return s;
+    if (/^[a-zA-Z0-9._/\-?=&%#]+$/.test(s)) return s;
+    return "";
+  };
+
+  function resolveAssetUrl(raw) {
+    const clean = safeHttpUrl(raw);
+    if (!clean) return "";
+    if (/^https?:\/\//i.test(clean) || clean.startsWith("/") || clean.startsWith("./") || clean.startsWith("../")) {
+      return clean;
+    }
+    return ROOT + clean;
+  }
+
+  function friendlyError(err, fallbackAr, fallbackEn) {
+    if (err) console.warn("[Portal Error]", err);
+    const msg = String(err?.message || "").toLowerCase();
+    if (msg.includes("payload too large") || msg.includes("exceeded the maximum") || msg.includes("5mb")) {
+      return tr("حجم الصورة يتجاوز الحد المسموح (5 ميغابايت).", "Image exceeds the 5MB limit.");
+    }
+    if (msg.includes("mime") || msg.includes("unsupported file")) {
+      return tr("نوع الملف غير مدعوم. يُسمح فقط بصور JPG أو PNG أو WEBP.", "Unsupported file type. Only JPG, PNG, or WEBP images are allowed.");
+    }
+    if (msg.includes("network") || msg.includes("fetch")) {
+      return tr("تعذّر الاتصال بالخادم. تحقّق من اتصال الإنترنت وأعد المحاولة.", "Network error. Please check your internet connection and try again.");
+    }
+    return tr(
+      fallbackAr || "تعذّر إتمام الطلب حالياً. يرجى المحاولة مجدداً بعد قليل.",
+      fallbackEn || "Could not complete your request right now. Please try again shortly."
+    );
+  }
+
+  const ALLOWED_COMPLAINT_MIMES = new Set(["image/jpeg", "image/png", "image/webp"]);
+  const MAX_COMPLAINT_BYTES = 5 * 1024 * 1024; // 5 MB
 
   const TYPE_LABELS = {
     circular: ["تعميم", "Circular"],
@@ -80,9 +132,12 @@
     const socialsBox = document.querySelector(".footer .socials");
     if (socialsBox) {
       let html = "";
-      if (map.facebook_url) html += `<a href="${esc(map.facebook_url)}" target="_blank" rel="noopener" aria-label="Facebook"><svg class="ico"><use href="#i-facebook"/></svg></a>`;
-      if (map.telegram_url) html += `<a href="${esc(map.telegram_url)}" target="_blank" rel="noopener" aria-label="Telegram"><svg class="ico"><use href="#i-telegram"/></svg></a>`;
-      if (map.whatsapp_url) html += `<a href="${esc(map.whatsapp_url)}" target="_blank" rel="noopener" aria-label="WhatsApp"><svg class="ico"><use href="#i-whatsapp"/></svg></a>`;
+      const fb = safeHttpUrl(map.facebook_url);
+      const tg = safeHttpUrl(map.telegram_url);
+      const wa = safeHttpUrl(map.whatsapp_url);
+      if (fb) html += `<a href="${esc(fb)}" target="_blank" rel="noopener noreferrer" aria-label="Facebook"><svg class="ico"><use href="#i-facebook"/></svg></a>`;
+      if (tg) html += `<a href="${esc(tg)}" target="_blank" rel="noopener noreferrer" aria-label="Telegram"><svg class="ico"><use href="#i-telegram"/></svg></a>`;
+      if (wa) html += `<a href="${esc(wa)}" target="_blank" rel="noopener noreferrer" aria-label="WhatsApp"><svg class="ico"><use href="#i-whatsapp"/></svg></a>`;
       if (html) socialsBox.innerHTML = html;
     }
 
@@ -95,25 +150,33 @@
       if (el) el.textContent = map.director_role;
     }
     if (map.director_photo) {
+      const photoUrl = resolveAssetUrl(map.director_photo);
       const img = document.querySelector("[data-director-photo]");
-      if (img) img.src = map.director_photo.startsWith("http") ? map.director_photo : ROOT + map.director_photo;
+      if (img && photoUrl) img.src = photoUrl;
     }
     if (map.ops_phone) {
-      document.querySelectorAll("[data-ops-wa]").forEach((a) => {
-        const msg = a.dataset.waMsg || "مرحباً، أريد التواصل مع إدارة منطقة السفيرة.";
-        a.href = `https://wa.me/${waDigits(map.ops_phone)}?text=${encodeURIComponent(msg)}`;
-      });
+      const digits = waDigits(map.ops_phone);
+      if (digits.length >= 7) {
+        document.querySelectorAll("[data-ops-wa]").forEach((a) => {
+          const msg = a.dataset.waMsg || "مرحباً، أريد التواصل مع إدارة منطقة السفيرة.";
+          a.href = `https://wa.me/${encodeURIComponent(digits)}?text=${encodeURIComponent(msg)}`;
+        });
+      }
     }
     if (map.plan_pdf_url) {
-      document.querySelectorAll("[data-plan-pdf]").forEach((a) => {
-        a.href = map.plan_pdf_url;
-        a.hidden = false;
-      });
+      const pdfUrl = safeHttpUrl(map.plan_pdf_url);
+      if (pdfUrl) {
+        document.querySelectorAll("[data-plan-pdf]").forEach((a) => {
+          a.href = pdfUrl;
+          a.hidden = false;
+        });
+      }
     }
     if (map.plan_img_url) {
+      const planImg = resolveAssetUrl(map.plan_img_url);
       const img = document.querySelector("[data-plan-img]");
-      if (img) {
-        img.src = map.plan_img_url;
+      if (img && planImg) {
+        img.src = planImg;
         img.closest("section")?.removeAttribute("hidden");
       }
     }
@@ -133,8 +196,8 @@
         <span class="num">${esc(item.phone)}</span>
       </div>
       <div class="sos-actions">
-        <a class="btn btn-call" href="tel:${esc(tel)}"><svg class="ico ico-sm"><use href="#i-phone"/></svg> ${tr("اتصال", "Call")}</a>
-        ${item.has_whatsapp !== false && wa.length >= 8 ? `<a class="btn btn-whatsapp" href="https://wa.me/${esc(wa)}" target="_blank" rel="noopener"><svg class="ico ico-sm"><use href="#i-whatsapp"/></svg> ${tr("واتساب", "WhatsApp")}</a>` : ""}
+        ${tel ? `<a class="btn btn-call" href="tel:${encodeURIComponent(tel)}"><svg class="ico ico-sm"><use href="#i-phone"/></svg> ${tr("اتصال", "Call")}</a>` : ""}
+        ${item.has_whatsapp !== false && wa.length >= 8 ? `<a class="btn btn-whatsapp" href="https://wa.me/${encodeURIComponent(wa)}" target="_blank" rel="noopener noreferrer"><svg class="ico ico-sm"><use href="#i-whatsapp"/></svg> ${tr("واتساب", "WhatsApp")}</a>` : ""}
       </div>
     </div>`;
   }
@@ -144,7 +207,7 @@
     if (!grids.length || !sb) return;
     const { data, error } = await sb
       .from("emergency_contacts")
-      .select("*")
+      .select("id,title,title_en,phone,has_whatsapp,sort_order")
       .eq("is_active", true)
       .order("sort_order", { ascending: true })
       .order("id", { ascending: true });
@@ -157,15 +220,15 @@
   // 3. Dynamic News & Circulars (Bilingual AR/EN)
   // ----------------------------------------------------------
   function renderNewsCard(p, headingTag) {
-    const tag = headingTag || "h3";
+    const tag = headingTag === "h2" ? "h2" : "h3";
     const tLabel = TYPE_LABELS[p.type] ? (isEn() ? TYPE_LABELS[p.type][1] : TYPE_LABELS[p.type][0]) : tr("خبر", "News");
     const title = tr(p.title, p.title_en);
     const summary = tr(p.summary || (p.body || "").slice(0, 150), p.summary_en || (p.body_en || "").slice(0, 150));
-    const imgUrl = p.image_url ? (p.image_url.startsWith("http") ? p.image_url : ROOT + p.image_url) : "";
+    const imgUrl = resolveAssetUrl(p.image_url);
     const thumbHtml = imgUrl
       ? `<div class="thumb"><img class="pic-whole" src="${esc(imgUrl)}" alt="${esc(title)}" loading="lazy" style="object-fit:cover;width:100%;height:100%"></div>`
-      : `<div class="thumb is-empty"><img class="thumb-emblem" src="${ROOT}brand/safira-logo.png" alt="Al-Safira" style="width:96px;border-radius:14px"></div>`;
-    return `<a class="card" href="${ROOT}post.html?id=${encodeURIComponent(p.id)}">
+      : `<div class="thumb is-empty"><img class="thumb-emblem" src="${esc(ROOT)}brand/safira-logo.png" alt="Al-Safira" style="width:96px;border-radius:14px"></div>`;
+    return `<a class="card" href="${esc(ROOT)}post.html?id=${encodeURIComponent(p.id)}">
       ${thumbHtml}
       <div class="body">
         <div class="date">
@@ -189,12 +252,16 @@
     const postView = document.querySelector("[data-sb-post-view]");
 
     if (postView) {
-      const id = new URLSearchParams(location.search).get("id");
-      if (!id) {
-        postView.innerHTML = `<p class="empty">${tr("لم يُحدَّد خبر لعرضه.", "No post specified.")} <a href="news.html" style="text-decoration:underline">${tr("العودة للمركز الإعلامي", "Back to Media Center")}</a></p>`;
+      const rawId = (new URLSearchParams(location.search).get("id") || "").trim();
+      if (!/^\d+$/.test(rawId)) {
+        postView.innerHTML = `<p class="empty">${tr("لم يُحدَّد خبر صالح لعرضه.", "No valid post specified.")} <a href="news.html" style="text-decoration:underline">${tr("العودة للمركز الإعلامي", "Back to Media Center")}</a></p>`;
         return;
       }
-      const { data, error } = await sb.from("news_posts").select("*").eq("id", id).maybeSingle();
+      const { data, error } = await sb
+        .from("news_posts")
+        .select("id,title,title_en,type,summary,summary_en,body,body_en,image_url,published_at")
+        .eq("id", Number(rawId))
+        .maybeSingle();
       if (error || !data) {
         postView.innerHTML = `<p class="empty">${tr("المنشور غير موجود.", "Post not found.")}</p>`;
         return;
@@ -208,7 +275,8 @@
       const meta = document.querySelector("[data-post-meta]");
       if (meta) meta.textContent = `${tLabel} · ${data.published_at || ""}`;
       const bodyParas = (bodyTxt || "").split(/\n+/).filter(Boolean).map((line) => `<p>${esc(line)}</p>`).join("");
-      const cover = data.image_url ? `<div class="cover"><img class="pic-whole" src="${esc(data.image_url)}" alt="${esc(title)}" style="max-height:540px;object-fit:contain;margin:0 auto"></div>` : "";
+      const coverUrl = resolveAssetUrl(data.image_url);
+      const cover = coverUrl ? `<div class="cover"><img class="pic-whole" src="${esc(coverUrl)}" alt="${esc(title)}" style="max-height:540px;object-fit:contain;margin:0 auto"></div>` : "";
       postView.innerHTML = `${cover}<div class="prose">${bodyParas}</div><p class="mt-7"><a class="btn btn-outline" href="news.html">${tr("العودة إلى المركز الإعلامي", "Back to Media Center")}</a></p>`;
       return;
     }
@@ -216,7 +284,7 @@
     if (!homeBox && !listBox && !notifList && !noticeBar) return;
     const { data, error } = await sb
       .from("news_posts")
-      .select("*")
+      .select("id,title,title_en,type,summary,summary_en,body,body_en,image_url,published_at,is_pinned")
       .order("is_pinned", { ascending: false })
       .order("published_at", { ascending: false })
       .order("id", { ascending: false })
@@ -268,7 +336,7 @@
     if (notifList && data.length) {
       notifList.innerHTML = data.slice(0, 4).map((p) => {
         const tLabel = TYPE_LABELS[p.type] ? (isEn() ? TYPE_LABELS[p.type][1] : TYPE_LABELS[p.type][0]) : "";
-        return `<a class="notif-item" href="${ROOT}post.html?id=${encodeURIComponent(p.id)}">
+        return `<a class="notif-item" href="${esc(ROOT)}post.html?id=${encodeURIComponent(p.id)}">
           <span class="notif-ic"><svg class="ico ico-sm"><use href="#i-bell"/></svg></span>
           <span><b>${esc(tr(p.title, p.title_en))}</b><small>${esc(tLabel)} · ${esc(p.published_at || "")}</small></span>
         </a>`;
@@ -287,7 +355,7 @@
 
     const { data, error } = await sb
       .from("pharmacies")
-      .select("*")
+      .select("id,name,name_en,address,address_en,phone,shift_date,shift_hours,notes,is_on_duty_today")
       .order("is_on_duty_today", { ascending: false })
       .order("shift_date", { ascending: true });
     if (error || !data || !data.length) return;
@@ -307,9 +375,9 @@
         </div>
         <span class="meta"><strong>${esc(tr(first.name, first.name_en))}</strong>${first.address ? ` · ${esc(tr(first.address, first.address_en))}` : ""}${others}</span>
         <div class="row-actions">
-          <a class="btn btn-ghost btn-sm" href="${ROOT}pharmacies.html">${tr("كل المناوبات", "All Shifts")}</a>
-          ${tel ? `<a class="btn btn-call" href="tel:${esc(tel)}"><svg class="ico ico-sm"><use href="#i-phone"/></svg> ${tr("اتصال", "Call")}</a>` : ""}
-          ${wa.length >= 8 ? `<a class="btn btn-outline btn-sm" href="https://wa.me/${esc(wa)}" target="_blank" rel="noopener"><svg class="ico ico-sm ico-wa"><use href="#i-whatsapp"/></svg> ${tr("واتساب", "WhatsApp")}</a>` : ""}
+          <a class="btn btn-ghost btn-sm" href="${esc(ROOT)}pharmacies.html">${tr("كل المناوبات", "All Shifts")}</a>
+          ${tel ? `<a class="btn btn-call" href="tel:${encodeURIComponent(tel)}"><svg class="ico ico-sm"><use href="#i-phone"/></svg> ${tr("اتصال", "Call")}</a>` : ""}
+          ${wa.length >= 8 ? `<a class="btn btn-outline btn-sm" href="https://wa.me/${encodeURIComponent(wa)}" target="_blank" rel="noopener noreferrer"><svg class="ico ico-sm ico-wa"><use href="#i-whatsapp"/></svg> ${tr("واتساب", "WhatsApp")}</a>` : ""}
         </div>`;
     }
 
@@ -324,8 +392,8 @@
           ${p.address ? `<span class="meta">${esc(tr(p.address, p.address_en))}</span>` : ""}
           ${p.notes ? `<span class="meta">${esc(p.notes)}</span>` : ""}
           <div class="row-actions">
-            ${tel ? `<a class="btn btn-call" href="tel:${esc(tel)}"><svg class="ico ico-sm"><use href="#i-phone"/></svg> ${tr("اتصال", "Call")}</a>` : ""}
-            ${wa.length >= 8 ? `<a class="btn btn-outline btn-sm" href="https://wa.me/${esc(wa)}" target="_blank" rel="noopener"><svg class="ico ico-sm ico-wa"><use href="#i-whatsapp"/></svg> ${tr("واتساب", "WhatsApp")}</a>` : ""}
+            ${tel ? `<a class="btn btn-call" href="tel:${encodeURIComponent(tel)}"><svg class="ico ico-sm"><use href="#i-phone"/></svg> ${tr("اتصال", "Call")}</a>` : ""}
+            ${wa.length >= 8 ? `<a class="btn btn-outline btn-sm" href="https://wa.me/${encodeURIComponent(wa)}" target="_blank" rel="noopener noreferrer"><svg class="ico ico-sm ico-wa"><use href="#i-whatsapp"/></svg> ${tr("واتساب", "WhatsApp")}</a>` : ""}
           </div>
         </div>`;
       }).join("");
@@ -353,7 +421,7 @@
   }
 
   // ----------------------------------------------------------
-  // 5. NEW Citizen Service Pages (5 Dynamic Modules)
+  // 5. Citizen Service Pages (5 Dynamic Modules)
   // ----------------------------------------------------------
   async function loadUtilitiesPage() {
     const grid = document.getElementById("sb-utilities-list");
@@ -363,7 +431,11 @@
       { area_name: "مركز مدينة السفيرة (كافة الأحياء)", area_name_en: "Al-Safira City Center", utility_type: "water", schedule_text: "الضخ: السبت، الاثنين، الأربعاء صباحاً", schedule_text_en: "Pumping: Sat, Mon, Wed Mornings", status_label: "منتظم", notes: "" }
     ];
     if (sb) {
-      const { data } = await sb.from("utility_schedules").select("*").order("utility_type").order("id");
+      const { data } = await sb
+        .from("utility_schedules")
+        .select("id,area_name,area_name_en,utility_type,schedule_text,schedule_text_en,status_label,notes")
+        .order("utility_type")
+        .order("id");
       if (data && data.length) items = data;
     }
     const searchEl = document.getElementById("util-search");
@@ -382,7 +454,7 @@
       grid.innerHTML = filtered.map((u) => {
         const isElec = u.utility_type === "electricity";
         const badge = isElec ? tr("كهرباء", "Electricity") : tr("مياه", "Water");
-        return `<div class="panel-box" style="display:grid;gap:8px;border-inline-start:4px solid ${isElec ? '#B59B6B' : '#054239'}">
+        return `<div class="panel-box" style="display:grid;gap:8px;border-inline-start:4px solid ${isElec ? "#B59B6B" : "#054239"}">
           <div class="row">
             <strong style="font-size:17px;color:#072721">${esc(tr(u.area_name, u.area_name_en))}</strong>
             <span class="tag">${badge}</span>
@@ -412,10 +484,13 @@
     const grid = document.getElementById("sb-lostfound-list");
     if (!grid) return;
     let items = [
-      { item_type: "found", title: "بطاقة شخصية ووثائق ثبوتية (نموذج إرشادي)", title_en: "National ID & Official Documents (Sample)", category: "وثائق رسمية", location: "السوق الرئيسي — السفيرة", item_date: new Date().toISOString().slice(0,10), description: "تم العثور على حافظة وثائق وتسليمها أمانة لدى مكتب المفقودات.", contact_info: "مديرية أمن السفيرة — مكتب المفقودات", status: "open" }
+      { item_type: "found", title: "بطاقة شخصية ووثائق ثبوتية (نموذج إرشادي)", title_en: "National ID & Official Documents (Sample)", category: "وثائق رسمية", location: "السوق الرئيسي — السفيرة", item_date: new Date().toISOString().slice(0, 10), description: "تم العثور على حافظة وثائق وتسليمها أمانة لدى مكتب المفقودات.", contact_info: "مديرية أمن السفيرة — مكتب المفقودات", status: "open" }
     ];
     if (sb) {
-      const { data } = await sb.from("lost_found").select("*").order("created_at", { ascending: false });
+      const { data } = await sb
+        .from("lost_found")
+        .select("id,item_type,title,title_en,category,location,item_date,description,contact_info,status,image_url")
+        .order("created_at", { ascending: false });
       if (data && data.length) items = data;
     }
     const searchEl = document.getElementById("lf-search");
@@ -434,12 +509,13 @@
       grid.innerHTML = filtered.map((it) => {
         const isFound = it.item_type === "found";
         const isOpen = it.status === "open";
+        const imgUrl = resolveAssetUrl(it.image_url);
         return `<div class="card">
-          ${it.image_url ? `<div class="thumb"><img src="${esc(it.image_url)}" alt="${esc(it.title)}" style="object-fit:cover;width:100%;height:100%"></div>` : ""}
+          ${imgUrl ? `<div class="thumb"><img src="${esc(imgUrl)}" alt="${esc(it.title)}" loading="lazy" style="object-fit:cover;width:100%;height:100%"></div>` : ""}
           <div class="body">
             <div class="date">
               <span class="tag">${isFound ? tr("موجود (تم العثور عليه)", "Found") : tr("مفقود", "Lost")}</span>
-              <span class="status ${isOpen ? 'st-open' : 'st-closed'}">${isOpen ? tr("متاح للاستلام", "Available") : tr("تم التسليم", "Claimed")}</span>
+              <span class="status ${isOpen ? "st-open" : "st-closed"}">${isOpen ? tr("متاح للاستلام", "Available") : tr("تم التسليم", "Claimed")}</span>
               <time>${esc(it.item_date || "")}</time>
             </div>
             <h3>${esc(tr(it.title, it.title_en))}</h3>
@@ -467,13 +543,17 @@
     const tb = document.getElementById("sb-villages-body");
     if (!tb) return;
     let items = [
-      { village_name: "مدينة السفيرة (المركز)", village_name_en: "Al-Safira City", subdistrict: "ناحية مركز السفيرة", mukhtar_name: "يُحدّث من الداشبورد", phone: "", nearest_center: "مجمع الدوائر — السفيرة", notes: "" },
-      { village_name: "تل عرن", village_name_en: "Tell Aran", subdistrict: "ناحية مركز السفيرة", mukhtar_name: "يُحدّث من الداشبورد", phone: "", nearest_center: "مركز السفيرة", notes: "" },
-      { village_name: "تل حاصل", village_name_en: "Tell Hasil", subdistrict: "ناحية مركز السفيرة", mukhtar_name: "يُحدّث من الداشبورد", phone: "", nearest_center: "مركز السفيرة", notes: "" },
-      { village_name: "ناحية خناصر", village_name_en: "Khanasir", subdistrict: "ناحية خناصر", mukhtar_name: "يُحدّث من الداشبورد", phone: "", nearest_center: "مركز ناحية خناصر", notes: "" }
+      { village_name: "مدينة السفيرة (المركز)", village_name_en: "Al-Safira City", subdistrict: "ناحية مركز السفيرة", mukhtar_name: "يُحدّث من الداشبورد", phone: "", nearest_center: "مجمع الدوائر — السفيرة" },
+      { village_name: "تل عرن", village_name_en: "Tell Aran", subdistrict: "ناحية مركز السفيرة", mukhtar_name: "يُحدّث من الداشبورد", phone: "", nearest_center: "مركز السفيرة" },
+      { village_name: "تل حاصل", village_name_en: "Tell Hasil", subdistrict: "ناحية مركز السفيرة", mukhtar_name: "يُحدّث من الداشبورد", phone: "", nearest_center: "مركز السفيرة" },
+      { village_name: "ناحية خناصر", village_name_en: "Khanasir", subdistrict: "ناحية خناصر", mukhtar_name: "يُحدّث من الداشبورد", phone: "", nearest_center: "مركز ناحية خناصر" }
     ];
     if (sb) {
-      const { data } = await sb.from("villages_mukhtars").select("*").order("subdistrict").order("village_name");
+      const { data } = await sb
+        .from("villages_mukhtars")
+        .select("id,village_name,village_name_en,subdistrict,mukhtar_name,phone,nearest_center")
+        .order("subdistrict")
+        .order("village_name");
       if (data && data.length) items = data;
     }
     const searchEl = document.getElementById("vil-search");
@@ -490,7 +570,7 @@
           <td><strong>${esc(tr(v.village_name, v.village_name_en))}</strong></td>
           <td>${esc(v.subdistrict)}</td>
           <td>${esc(v.mukhtar_name || "—")}</td>
-          <td dir="ltr">${tel ? `<a href="tel:${esc(tel)}" style="color:#054239;font-weight:700">${esc(v.phone)}</a>` : "—"}</td>
+          <td dir="ltr">${tel ? `<a href="tel:${encodeURIComponent(tel)}" style="color:#054239;font-weight:700">${esc(v.phone)}</a>` : "—"}</td>
           <td>${esc(v.nearest_center || "—")}</td>
         </tr>`;
       }).join("");
@@ -508,7 +588,10 @@
       { entry_type: "transit", name: "خط السفيرة ↔ مدينة حلب", name_en: "Al-Safira ↔ Aleppo Line", location_or_route: "كراج السفيرة ← دوار الجزماتي / هنانو", working_hours: "كل 15 دقيقة (6:00 ص – 7:00 م)", status_label: "يعمل", fare_or_notes: "نقل عام منتظم" }
     ];
     if (sb) {
-      const { data } = await sb.from("bakeries_transit").select("*").order("id");
+      const { data } = await sb
+        .from("bakeries_transit")
+        .select("id,entry_type,name,name_en,location_or_route,working_hours,status_label,fare_or_notes,phone")
+        .order("id");
       if (data && data.length) items = data;
     }
     const card = (x) => {
@@ -521,7 +604,7 @@
         <span class="meta"><strong>${x.entry_type === "bakery" ? tr("الموقع:", "Location:") : tr("خط السير:", "Route:")}</strong> ${esc(x.location_or_route)}</span>
         <span class="meta"><strong>${tr("المواعيد:", "Hours:")}</strong> ${esc(x.working_hours)}</span>
         ${x.fare_or_notes ? `<span class="meta">${esc(x.fare_or_notes)}</span>` : ""}
-        ${tel ? `<div class="row-actions"><a class="btn btn-call btn-sm" href="tel:${esc(tel)}">${tr("اتصال", "Call")}</a></div>` : ""}
+        ${tel ? `<div class="row-actions"><a class="btn btn-call btn-sm" href="tel:${encodeURIComponent(tel)}">${tr("اتصال", "Call")}</a></div>` : ""}
       </div>`;
     };
     const bakeries = items.filter((x) => x.entry_type === "bakery");
@@ -534,10 +617,15 @@
     const box = document.getElementById("sb-faq-list");
     if (!box) return;
     let items = [
-      { category: "الشكاوى والتتبّع", question_ar: "كيف أتابع حالة شكواي بعد إرسالها؟", answer_ar: "بعد إرسال الشكوى يظهر لك رقم مرجعي يبدأ بـ SF؛ احتفظ به واستعلم من صفحة تتبّع طلبك.", question_en: "How do I track my complaint?", answer_en: "Use your SF reference code and the last 2 digits of your phone number on the Track Request page." }
+      { category: "الشكاوى والتتبّع", question_ar: "كيف أتابع حالة شكواي بعد إرسالها؟", answer_ar: "بعد إرسال الشكوى يظهر لك رقم مرجعي يبدأ بـ SF؛ احتفظ به واستعلم مع آخر 4 أرقام من هاتفك في صفحة تتبّع طلبك.", question_en: "How do I track my complaint?", answer_en: "Use your SF reference code and the last 4 digits of your phone number on the Track Request page." }
     ];
     if (sb) {
-      const { data } = await sb.from("faqs").select("*").eq("is_active", true).order("sort_order").order("id");
+      const { data } = await sb
+        .from("faqs")
+        .select("id,category,question_ar,answer_ar,question_en,answer_en,sort_order")
+        .eq("is_active", true)
+        .order("sort_order")
+        .order("id");
       if (data && data.length) items = data;
     }
     const searchEl = document.getElementById("faq-search");
@@ -575,7 +663,11 @@
 
     let markers = FALLBACK_MARKERS;
     if (sb) {
-      const { data, error } = await sb.from("map_markers").select("*").eq("is_active", true).order("id");
+      const { data, error } = await sb
+        .from("map_markers")
+        .select("id,name,name_en,category,lat,lng,color,phone,description")
+        .eq("is_active", true)
+        .order("id");
       if (!error && data && data.length) markers = data;
     }
 
@@ -589,23 +681,23 @@
     const bounds = [];
     markers.forEach((m) => {
       const lat = Number(m.lat), lng = Number(m.lng);
-      if (Number.isNaN(lat) || Number.isNaN(lng)) return;
-      const color = m.color || "#072721";
+      if (!Number.isFinite(lat) || !Number.isFinite(lng) || lat < -90 || lat > 90 || lng < -180 || lng > 180) return;
+      const color = safeColor(m.color);
       if (m.category && !legendMap.has(m.category)) legendMap.set(m.category, color);
       const icon = L.divIcon({
         className: "sf-pin-wrap",
-        html: `<div style="width:18px;height:18px;border-radius:50%;background:${esc(color)};border:3px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.35);"></div>`,
+        html: `<div style="width:18px;height:18px;border-radius:50%;background:${color};border:3px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.35);"></div>`,
         iconSize: [18, 18], iconAnchor: [9, 9]
       });
       const tel = cleanPhone(m.phone);
       const dirUrl = `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`;
-      const popupHtml = `<div style="min-width:190px;text-align:${isEn() ? 'left' : 'right'};direction:${isEn() ? 'ltr' : 'rtl'}">
+      const popupHtml = `<div style="min-width:190px;text-align:${isEn() ? "left" : "right"};direction:${isEn() ? "ltr" : "rtl"}">
         <div class="map-cat">${esc(m.category || "")}</div>
         <strong style="font-size:15px;color:#072721;display:block;margin:2px 0 4px">${esc(tr(m.name, m.name_en))}</strong>
         ${m.description ? `<p style="font-size:13px;color:#444;margin:4px 0">${esc(m.description)}</p>` : ""}
         <div class="map-actions">
-          <a class="btn btn-primary btn-sm" href="${dirUrl}" target="_blank" rel="noopener">${tr("الاتجاهات", "Directions")}</a>
-          ${tel ? `<a class="btn btn-call btn-sm" href="tel:${esc(tel)}">${tr("اتصال", "Call")}</a>` : ""}
+          <a class="btn btn-primary btn-sm" href="${dirUrl}" target="_blank" rel="noopener noreferrer">${tr("الاتجاهات", "Directions")}</a>
+          ${tel ? `<a class="btn btn-call btn-sm" href="tel:${encodeURIComponent(tel)}">${tr("اتصال", "Call")}</a>` : ""}
         </div>
       </div>`;
       L.marker([lat, lng], { icon }).addTo(map).bindPopup(popupHtml, { className: "map-popup" });
@@ -615,12 +707,12 @@
 
     const legendEl = document.getElementById("safira-map-legend");
     if (legendEl && legendMap.size) {
-      legendEl.innerHTML = [...legendMap.entries()].map(([cat, col]) => `<li><span style="background:${esc(col)}"></span>${esc(cat)}</li>`).join("");
+      legendEl.innerHTML = [...legendMap.entries()].map(([cat, col]) => `<li><span style="background:${safeColor(col)}"></span>${esc(cat)}</li>`).join("");
     }
   }
 
   // ----------------------------------------------------------
-  // 7. Complaint Form + Interactive Leaflet Pin Picker
+  // 7. Complaint Form + Interactive Leaflet Pin Picker + Private Storage
   // ----------------------------------------------------------
   function initComplaintMapPicker() {
     const el = document.getElementById("complaint-map-picker");
@@ -634,6 +726,7 @@
     L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { attribution: "&copy; OpenStreetMap", maxZoom: 19 }).addTo(map);
     let pin = null;
     const setPin = (lat, lng) => {
+      if (!Number.isFinite(lat) || !Number.isFinite(lng)) return;
       if (!pin) {
         pin = L.marker([lat, lng], { draggable: true }).addTo(map);
         pin.on("dragend", () => {
@@ -649,20 +742,42 @@
     };
     map.on("click", (e) => setPin(e.latlng.lat, e.latlng.lng));
 
-    // Sync if user clicks GPS locate button
     document.querySelector("[data-geo-button]")?.addEventListener("click", () => {
       setTimeout(() => {
         if (latIn?.value && lngIn?.value) {
           const la = Number(latIn.value), ln = Number(lngIn.value);
-          setPin(la, ln);
-          map.setView([la, ln], 16);
+          if (Number.isFinite(la) && Number.isFinite(ln)) {
+            setPin(la, ln);
+            map.setView([la, ln], 16);
+          }
         }
       }, 1800);
     });
   }
 
   function generateRef(prefix) {
-    return `${prefix}-${new Date().getFullYear()}-${String(Math.floor(100000 + Math.random() * 900000))}`;
+    let randNum;
+    if (window.crypto && typeof window.crypto.getRandomValues === "function") {
+      const buf = new Uint32Array(1);
+      window.crypto.getRandomValues(buf);
+      randNum = 100000 + (buf[0] % 900000);
+    } else {
+      randNum = Math.floor(100000 + Math.random() * 900000);
+    }
+    return `${prefix}-${new Date().getFullYear()}-${String(randNum)}`;
+  }
+
+  function checkSubmitCooldown(key, seconds) {
+    try {
+      const last = Number(localStorage.getItem(key) || "0");
+      if (last && Date.now() - last < seconds * 1000) return false;
+      return true;
+    } catch {
+      return true;
+    }
+  }
+  function markSubmitted(key) {
+    try { localStorage.setItem(key, String(Date.now())); } catch {}
   }
 
   function showFormSuccess(form, refCode, typeLabel) {
@@ -671,8 +786,8 @@
     box.style.margin = "0 auto";
     box.innerHTML = `
       <div class="done-icon"><svg class="ico"><use href="#i-track"/></svg></div>
-      <h2 style="text-align:center;font-size:22px;margin-bottom:8px">${tr("تم استلام " + typeLabel + " بنجاح", "Submitted Successfully")}</h2>
-      <p style="text-align:center" class="meta">${tr("احتفظ بالرقم المرجعي أدناه لمتابعة حالة طلبك:", "Keep this reference code to track your request:")}</p>
+      <h2 style="text-align:center;font-size:22px;margin-bottom:8px">${esc(tr("تم استلام " + typeLabel + " بنجاح", "Submitted Successfully"))}</h2>
+      <p style="text-align:center" class="meta">${tr("احتفظ بالرقم المرجعي أدناه لمتابعة حالة طلبك مع آخر 4 أرقام من هاتفك:", "Keep this reference code to track your request with the last 4 digits of your phone:")}</p>
       <div style="text-align:center;margin:16px 0">
         <div class="reference">
           <strong dir="ltr">${esc(refCode)}</strong>
@@ -680,8 +795,8 @@
         </div>
       </div>
       <div class="row-actions" style="justify-content:center">
-        <a class="btn btn-primary" href="${ROOT}track.html?ref=${encodeURIComponent(refCode)}">${tr("تتبّع الطلب الآن", "Track Request Now")}</a>
-        <a class="btn btn-ghost" href="${ROOT}index.html">${tr("العودة للرئيسية", "Back to Home")}</a>
+        <a class="btn btn-primary" href="${esc(ROOT)}track.html?ref=${encodeURIComponent(refCode)}">${tr("تتبّع الطلب الآن", "Track Request Now")}</a>
+        <a class="btn btn-ghost" href="${esc(ROOT)}index.html">${tr("العودة للرئيسية", "Back to Home")}</a>
       </div>`;
     form.replaceWith(box);
     box.querySelector("#copy-ref-btn")?.addEventListener("click", () => {
@@ -707,22 +822,47 @@
     form.addEventListener("submit", async (e) => {
       e.preventDefault();
       form.querySelectorAll(".sb-form-err").forEach((x) => x.remove());
-      const desc = form.querySelector("[name='description']")?.value.trim() || "";
-      const phone = form.querySelector("[name='phone']")?.value.trim() || "";
+
+      // Honeypot anti-bot check
+      const hp = form.querySelector("[name='website']")?.value.trim() || "";
+      if (hp) return;
+
+      if (!checkSubmitCooldown("sf:last_complaint", 15)) {
+        return showFormError(form, tr("يرجى الانتظار قليلاً قبل إرسال شكوى جديدة.", "Please wait a few seconds before submitting another complaint."));
+      }
+
+      const desc = (form.querySelector("[name='description']")?.value || "").trim().slice(0, 3500);
+      const phone = toLatinDigits(form.querySelector("[name='phone']")?.value || "").trim().slice(0, 30);
       const consent = form.querySelector("[name='consent']")?.checked;
       if (desc.length < 10) return showFormError(form, tr("يرجى كتابة وصف واضح للمشكلة (10 أحرف على الأقل).", "Please describe the issue (at least 10 characters)."));
       if (!phone || phone.replace(/\D/g, "").length < 7) return showFormError(form, tr("يرجى إدخال رقم هاتف صحيح.", "Please enter a valid phone number."));
       if (!consent) return showFormError(form, tr("يرجى الموافقة للمتابعة.", "Please agree to the consent checkbox."));
-      if (!sb) return showFormError(form, tr("لم يتم ربط Supabase بعد داخل ملف supabase-config.js.", "Supabase is not configured yet in supabase-config.js."));
+      if (!sb) return showFormError(form, tr("الخدمة غير متصلة حالياً. يرجى المحاولة لاحقاً.", "Service is currently unavailable. Please try again later."));
 
       const deptSel = form.querySelector("[name='department_id']");
-      const department = deptSel && deptSel.value ? deptSel.options[deptSel.selectedIndex].text : "غير محدد";
-      const urgency = form.querySelector("[name='urgency']:checked")?.value || "normal";
-      const address = form.querySelector("[name='address']")?.value.trim() || "";
+      const department = (deptSel && deptSel.value ? deptSel.options[deptSel.selectedIndex].text : "غير محدد").slice(0, 100);
+      const urgRaw = form.querySelector("[name='urgency']:checked")?.value || "normal";
+      const urgency = ["normal", "urgent", "critical"].includes(urgRaw) ? urgRaw : "normal";
+      const address = (form.querySelector("[name='address']")?.value || "").trim().slice(0, 200);
       const latRaw = form.querySelector("[name='latitude']")?.value;
       const lngRaw = form.querySelector("[name='longitude']")?.value;
-      const citizen_name = form.querySelector("[name='name']")?.value.trim() || "";
+      const latNum = latRaw !== "" && latRaw !== undefined ? Number(latRaw) : null;
+      const lngNum = lngRaw !== "" && lngRaw !== undefined ? Number(lngRaw) : null;
+      const validGeo =
+        latNum !== null && lngNum !== null &&
+        Number.isFinite(latNum) && Number.isFinite(lngNum) &&
+        latNum >= -90 && latNum <= 90 && lngNum >= -180 && lngNum <= 180;
+      const citizen_name = (form.querySelector("[name='name']")?.value || "").trim().slice(0, 120);
       const file = form.querySelector("input[type='file']")?.files?.[0];
+
+      if (file) {
+        if (!ALLOWED_COMPLAINT_MIMES.has(file.type)) {
+          return showFormError(form, tr("نوع الملف غير مدعوم. يُسمح فقط بصور JPG أو PNG أو WEBP.", "Unsupported image type. Only JPG, PNG, or WEBP are allowed."));
+        }
+        if (file.size > MAX_COMPLAINT_BYTES) {
+          return showFormError(form, tr("حجم الصورة يتجاوز الحد المسموح (5 ميغابايت).", "Image exceeds the 5MB limit."));
+        }
+      }
 
       const refCode = generateRef("SF");
       const btn = form.querySelector("button[type='submit']");
@@ -731,23 +871,33 @@
       try {
         let imageUrl = "";
         if (file) {
-          if (file.size > 8 * 1024 * 1024) throw new Error(tr("حجم الصورة يتجاوز 8 ميغابايت.", "Image exceeds 8MB."));
-          const ext = (file.name.split(".").pop() || "jpg").toLowerCase().replace(/[^a-z0-9]/g, "");
-          const path = `complaints/${refCode}-${Date.now()}.${ext || "jpg"}`;
-          const { error: upErr } = await sb.storage.from("portal-media").upload(path, file, { upsert: false });
+          const extMap = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" };
+          const ext = extMap[file.type] || "jpg";
+          const path = `${refCode}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}.${ext}`;
+          const { error: upErr } = await sb.storage
+            .from("complaint-attachments")
+            .upload(path, file, { upsert: false, contentType: file.type });
           if (upErr) throw upErr;
-          imageUrl = sb.storage.from("portal-media").getPublicUrl(path).data.publicUrl;
+          imageUrl = `private:complaint-attachments/${path}`;
         }
         const { error: insErr } = await sb.from("complaints").insert({
-          ref_code: refCode, description: desc, department, urgency, address,
-          latitude: latRaw ? Number(latRaw) : null, longitude: lngRaw ? Number(lngRaw) : null,
-          image_url: imageUrl, citizen_name, phone
+          ref_code: refCode,
+          description: desc,
+          department,
+          urgency,
+          address,
+          latitude: validGeo ? latNum : null,
+          longitude: validGeo ? lngNum : null,
+          image_url: imageUrl,
+          citizen_name,
+          phone
         });
         if (insErr) throw insErr;
+        markSubmitted("sf:last_complaint");
         try { localStorage.removeItem("draft:complaint"); } catch {}
         showFormSuccess(form, refCode, "شكواك");
       } catch (err) {
-        showFormError(form, tr("تعذّر حفظ الشكوى: ", "Failed to submit: ") + (err?.message || ""));
+        showFormError(form, friendlyError(err, "تعذّر حفظ الشكوى حالياً. يرجى المحاولة مجدداً.", "Could not submit your complaint. Please try again."));
         if (btn) { btn.disabled = false; btn.textContent = origTxt; }
       }
     });
@@ -759,39 +909,53 @@
     form.addEventListener("submit", async (e) => {
       e.preventDefault();
       form.querySelectorAll(".sb-form-err").forEach((x) => x.remove());
-      const pType = form.dataset.proposalType || "project";
-      const title = form.querySelector("[name='title']")?.value.trim() || "";
-      const desc = form.querySelector("[name='description']")?.value.trim() || "";
-      const citizen_name = form.querySelector("[name='name']")?.value.trim() || "";
-      const phone = form.querySelector("[name='phone']")?.value.trim() || "";
+
+      const hp = form.querySelector("[name='website']")?.value.trim() || "";
+      if (hp) return;
+
+      if (!checkSubmitCooldown("sf:last_proposal", 15)) {
+        return showFormError(form, tr("يرجى الانتظار قليلاً قبل إرسال مقترح جديد.", "Please wait a few seconds before submitting another proposal."));
+      }
+
+      const pTypeRaw = form.dataset.proposalType || "project";
+      const pType = pTypeRaw === "event" ? "event" : "project";
+      const title = (form.querySelector("[name='title']")?.value || "").trim().slice(0, 240);
+      const desc = (form.querySelector("[name='description']")?.value || "").trim().slice(0, 3500);
+      const citizen_name = (form.querySelector("[name='name']")?.value || "").trim().slice(0, 120);
+      const phone = toLatinDigits(form.querySelector("[name='phone']")?.value || "").trim().slice(0, 30);
       const consent = form.querySelector("[name='consent']")?.checked;
-      if (title.length < 4 || desc.length < 15 || !citizen_name || !phone || !consent) {
+      if (title.length < 4 || desc.length < 15 || !citizen_name || phone.replace(/\D/g, "").length < 7 || !consent) {
         return showFormError(form, tr("يرجى تعبئة كافة الحقول المطلوبة بشكل صحيح.", "Please fill all required fields properly."));
       }
-      if (!sb) return showFormError(form, tr("لم يتم ربط Supabase بعد داخل ملف supabase-config.js.", "Supabase is not configured yet."));
+      if (!sb) return showFormError(form, tr("الخدمة غير متصلة حالياً. يرجى المحاولة لاحقاً.", "Service is currently unavailable."));
       const refCode = generateRef(pType === "event" ? "EV" : "PR");
       const btn = form.querySelector("button[type='submit']");
       const origTxt = btn?.textContent || "";
       if (btn) { btn.disabled = true; btn.textContent = tr("جارٍ الإرسال…", "Submitting…"); }
       try {
         const { error } = await sb.from("proposals").insert({
-          ref_code: refCode, proposal_type: pType, title, description: desc,
-          proposed_date: form.querySelector("[name='proposed_date']")?.value || "",
-          location: form.querySelector("[name='location']")?.value.trim() || "",
-          district: form.querySelector("[name='district']")?.value.trim() || "",
-          citizen_name, phone
+          ref_code: refCode,
+          proposal_type: pType,
+          title,
+          description: desc,
+          proposed_date: (form.querySelector("[name='proposed_date']")?.value || "").slice(0, 40),
+          location: (form.querySelector("[name='location']")?.value || "").trim().slice(0, 200),
+          district: (form.querySelector("[name='district']")?.value || "").trim().slice(0, 120),
+          citizen_name,
+          phone
         });
         if (error) throw error;
+        markSubmitted("sf:last_proposal");
         showFormSuccess(form, refCode, "مقترحك");
       } catch (err) {
-        showFormError(form, tr("تعذّر الإرسال: ", "Error: ") + (err?.message || ""));
+        showFormError(form, friendlyError(err, "تعذّر إرسال المقترح حالياً. يرجى المحاولة مجدداً.", "Failed to submit proposal. Please try again."));
         if (btn) { btn.disabled = false; btn.textContent = origTxt; }
       }
     });
   }
 
   // ----------------------------------------------------------
-  // 8. Track Request + Citizen 1-5 Star Service Rating (track.html)
+  // 8. Track Request (Last 4 Digits) + Flexible 1-5 Star Rating
   // ----------------------------------------------------------
   function setupTrackForm() {
     const form = document.querySelector("form[data-sb-form='track']");
@@ -799,7 +963,7 @@
     const refInput = form.querySelector("[name='reference']");
     const tailInput = form.querySelector("[name='phone_tail']");
     const urlRef = new URLSearchParams(location.search).get("ref");
-    if (urlRef && refInput) refInput.value = urlRef;
+    if (urlRef && refInput) refInput.value = urlRef.trim().slice(0, 40);
 
     let resultBox = document.getElementById("track-result-box");
     if (!resultBox) {
@@ -811,45 +975,44 @@
 
     form.addEventListener("submit", async (e) => {
       e.preventDefault();
-      const ref = (refInput?.value || "").trim().toUpperCase();
-      const tail = (tailInput?.value || "").replace(/\D/g, "");
-      if (!ref || tail.length < 2) {
-        resultBox.innerHTML = `<p class="form-alert">${tr("أدخل الرقم المرجعي وآخر رقمين من رقم الهاتف.", "Enter reference code and last 2 digits of phone.")}</p>`;
+      const ref = (refInput?.value || "").trim().toUpperCase().slice(0, 40);
+      const tail = toLatinDigits(tailInput?.value || "").replace(/\D/g, "");
+      if (!ref || tail.length < 4) {
+        resultBox.innerHTML = `<p class="form-alert">${tr("أدخل الرقم المرجعي وآخر 4 أرقام من رقم الهاتف.", "Enter your reference code and the last 4 digits of your phone.")}</p>`;
         return;
       }
       if (!sb) {
-        resultBox.innerHTML = `<p class="form-alert">${tr("يرجى إكمال ربط Supabase في supabase-config.js أولاً.", "Configure Supabase in supabase-config.js first.")}</p>`;
+        resultBox.innerHTML = `<p class="form-alert">${tr("الخدمة غير متصلة حالياً. يرجى المحاولة لاحقاً.", "Service is currently unavailable.")}</p>`;
         return;
       }
+      const phoneTail4 = tail.slice(-4);
       const btn = form.querySelector("button[type='submit']");
       if (btn) { btn.disabled = true; btn.textContent = tr("جارٍ البحث…", "Checking…"); }
       try {
-        const { data, error } = await sb.rpc("track_request", { p_ref_code: ref, p_phone_tail: tail.slice(-2) });
+        const { data, error } = await sb.rpc("track_request", { p_ref_code: ref, p_phone_tail: phoneTail4 });
         if (error) throw error;
         if (!data) {
-          resultBox.innerHTML = `<div class="panel-box"><p class="form-alert">${tr("لم يُعثر على طلب مطابق لهذه البيانات.", "No matching request found.")}</p></div>`;
+          resultBox.innerHTML = `<div class="panel-box"><p class="form-alert">${tr("لم يُعثر على طلب مطابق لهذه البيانات. تحقّق من الرقم المرجعي وآخر 4 أرقام من هاتفك.", "No matching request found. Check your reference code and last 4 phone digits.")}</p></div>`;
         } else {
           const st = STATUS_META[data.status] || STATUS_META.new;
           const created = data.created_at ? new Date(data.created_at).toLocaleString(isEn() ? "en-US" : "ar-SY") : "";
           const canRate = data.kind === "complaint" && (data.status === "resolved" || data.status === "rejected");
+          const currentRating = Number(data.rating) >= 1 && Number(data.rating) <= 5 ? Number(data.rating) : 0;
+
           let ratingHtml = "";
           if (canRate) {
-            if (data.rating) {
-              ratingHtml = `<div class="panel-box mt-4" style="background:#f5efe2">
-                <strong>${tr("تقييمك للخدمة:", "Your Rating:")} ${"★".repeat(data.rating)}${"☆".repeat(5 - data.rating)} (${data.rating}/5)</strong>
-                ${data.rating_note ? `<p class="meta mt-2">${esc(data.rating_note)}</p>` : ""}
-              </div>`;
-            } else {
-              ratingHtml = `<div class="panel-box mt-4" id="rate-service-box" style="background:#f6f5ef">
-                <h3>${tr("قيّم جودة معالجة الشكوى", "Rate Service Quality")}</h3>
-                <p class="meta">${tr("رأيك يساعدنا على تحسين الخدمات في منطقة السفيرة:", "Your feedback helps improve services in Al-Safira:")}</p>
-                <div id="star-picker" style="display:flex;gap:8px;margin:10px 0;font-size:28px;cursor:pointer;color:#B59B6B">
-                  ${[1,2,3,4,5].map(n => `<button type="button" data-star="${n}" style="background:none;border:0;font-size:30px;cursor:pointer;color:#cbd5e1">★</button>`).join("")}
-                </div>
-                <input type="text" id="rate-note-in" class="field" placeholder="${tr("ملاحظة اختيارية…", "Optional note…")}" style="margin-bottom:10px">
-                <button type="button" class="btn btn-primary btn-sm" id="rate-submit-btn">${tr("إرسال التقييم", "Submit Rating")}</button>
-              </div>`;
-            }
+            ratingHtml = `<div class="panel-box mt-4" id="rate-service-box" style="background:#f6f5ef">
+              <h3>${currentRating ? tr("تقييمك لجودة المعالجة (يمكنك تعديله في أي وقت)", "Your Service Rating (Editable Anytime)") : tr("قيّم جودة معالجة الشكوى", "Rate Service Quality")}</h3>
+              <p class="meta">${tr("رأيك يساعدنا على تحسين الخدمات في منطقة السفيرة:", "Your feedback helps improve services in Al-Safira:")}</p>
+              <div id="star-picker" style="display:flex;gap:8px;margin:10px 0;font-size:28px;cursor:pointer;color:#B59B6B" role="radiogroup" aria-label="${tr("التقييم بالنجوم", "Star rating")}">
+                ${[1, 2, 3, 4, 5].map((n) => `<button type="button" data-star="${n}" aria-label="${n}" style="background:none;border:0;font-size:30px;cursor:pointer;color:${n <= currentRating ? "#B59B6B" : "#cbd5e1"}">★</button>`).join("")}
+              </div>
+              <input type="text" id="rate-note-in" class="field" maxlength="600" value="${esc(data.rating_note || "")}" placeholder="${tr("ملاحظة اختيارية…", "Optional note…")}" style="margin-bottom:10px">
+              <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+                <button type="button" class="btn btn-primary btn-sm" id="rate-submit-btn">${currentRating ? tr("تحديث التقييم", "Update Rating") : tr("إرسال التقييم", "Submit Rating")}</button>
+                <span id="rate-status-msg" class="meta" style="color:#054239;font-weight:700">${currentRating ? `${tr("تقييمك المسجّل:", "Saved rating:")} ${currentRating}/5` : ""}</span>
+              </div>
+            </div>`;
           }
 
           resultBox.innerHTML = `<div class="panel-box track-result">
@@ -873,8 +1036,8 @@
             ${ratingHtml}
           </div>`;
 
-          // Wire star rating widget
-          let selectedStars = 0;
+          // Wire flexible star rating widget (submit & update anytime)
+          let selectedStars = currentRating;
           const stars = resultBox.querySelectorAll("[data-star]");
           stars.forEach((b) => {
             b.addEventListener("click", () => {
@@ -884,17 +1047,26 @@
           });
           resultBox.querySelector("#rate-submit-btn")?.addEventListener("click", async () => {
             if (!selectedStars) return alert(tr("اختر عدد النجوم أولاً (من 1 إلى 5).", "Select a star rating first."));
-            const note = resultBox.querySelector("#rate-note-in")?.value.trim() || "";
-            const { data: ok, error: rErr } = await sb.rpc("rate_complaint", {
-              p_ref_code: ref, p_phone_tail: tail.slice(-2), p_rating: selectedStars, p_note: note
-            });
-            if (rErr || !ok) return alert(tr("تعذّر حفظ التقييم.", "Failed to save rating."));
-            const rBox = resultBox.querySelector("#rate-service-box");
-            if (rBox) rBox.innerHTML = `<strong style="color:#054239">${tr("شكراً لتقييمك! تم الحفظ بنجاح ✓", "Thank you! Rating saved ✓")} (${"★".repeat(selectedStars)})</strong>`;
+            const rateBtn = resultBox.querySelector("#rate-submit-btn");
+            const msgEl = resultBox.querySelector("#rate-status-msg");
+            const note = (resultBox.querySelector("#rate-note-in")?.value || "").trim().slice(0, 600);
+            if (rateBtn) rateBtn.disabled = true;
+            try {
+              const { data: ok, error: rErr } = await sb.rpc("rate_complaint", {
+                p_ref_code: ref, p_phone_tail: phoneTail4, p_rating: selectedStars, p_note: note
+              });
+              if (rErr || !ok) throw (rErr || new Error("rating failed"));
+              if (msgEl) msgEl.textContent = `${tr("شكراً لتقييمك! تم الحفظ بنجاح ✓", "Thank you! Rating saved ✓")} (${"★".repeat(selectedStars)})`;
+              if (rateBtn) rateBtn.textContent = tr("تحديث التقييم", "Update Rating");
+            } catch (rErr) {
+              alert(friendlyError(rErr, "تعذّر حفظ التقييم حالياً. حاول مجدداً.", "Failed to save rating. Please try again."));
+            } finally {
+              if (rateBtn) rateBtn.disabled = false;
+            }
           });
         }
       } catch (err) {
-        resultBox.innerHTML = `<p class="form-alert">${esc(err?.message || "")}</p>`;
+        resultBox.innerHTML = `<p class="form-alert">${esc(friendlyError(err, "تعذّر الاستعلام عن الطلب حالياً. يرجى المحاولة لاحقاً.", "Could not check request status right now."))}</p>`;
       } finally {
         if (btn) { btn.disabled = false; btn.textContent = tr("اعرض الحالة", "Check Status"); }
       }
@@ -907,7 +1079,7 @@
   async function setupSearchPage() {
     const out = document.getElementById("sb-search-results");
     if (!out) return;
-    const q = (new URLSearchParams(location.search).get("q") || "").trim();
+    const q = (new URLSearchParams(location.search).get("q") || "").trim().slice(0, 120);
     const input = document.querySelector("main input[name='q']");
     if (input && q) input.value = q;
     if (q.length < 2) return;
@@ -935,12 +1107,12 @@
       if (posts) {
         posts
           .filter((p) => norm(`${p.title} ${p.title_en} ${p.summary}`).includes(nq))
-          .forEach((p) => results.push({ title: tr(p.title, p.title_en), desc: tr(p.summary, p.summary_en), url: `post.html?id=${p.id}` }));
+          .forEach((p) => results.push({ title: tr(p.title, p.title_en), desc: tr(p.summary, p.summary_en), url: `post.html?id=${encodeURIComponent(p.id)}` }));
       }
     }
     out.innerHTML = results.length
       ? `<div class="services">${results.map((r) => `<a class="svc" href="${esc(r.url)}"><h2>${esc(r.title)}</h2><p>${esc(r.desc)}</p><span class="go">${tr("افتح الصفحة", "Open")} <svg class="ico"><use href="#i-arrow"/></svg></span></a>`).join("")}</div>`
-      : `<p class="empty">${tr(`لا توجد نتائج مطابقة لـ «${q}».`, `No results for "${q}".`)}</p>`;
+      : `<p class="empty">${tr(`لا توجد نتائج مطابقة لـ «${esc(q)}».`, `No results for "${esc(q)}".`)}</p>`;
   }
 
   function setupPlanCalc() {
@@ -950,7 +1122,7 @@
     form.addEventListener("submit", (e) => {
       e.preventDefault();
       const sel = form.querySelector("select[name='type']");
-      const area = parseFloat((form.querySelector("input[name='area']")?.value || "").replace(",", "."));
+      const area = parseFloat(toLatinDigits(form.querySelector("input[name='area']")?.value || "").replace(",", "."));
       const opt = sel?.options[sel.selectedIndex];
       if (!opt || !opt.value) return (out.innerHTML = `<p class="form-alert">${tr("اختر صفة العقار أولاً.", "Select zone type first.")}</p>`);
       if (!area || area <= 0 || area > 100000) return (out.innerHTML = `<p class="form-alert">${tr("أدخل المساحة بالمتر المربع بشكل صحيح.", "Enter valid area in m².")}</p>`);
@@ -999,6 +1171,7 @@
     loadFaqPage();
   });
 })();
+
 // تفعيل إشعارات OneSignal لجميع صفحات بوابة منطقة السفيرة
 (function () {
   window.OneSignalDeferred = window.OneSignalDeferred || [];
