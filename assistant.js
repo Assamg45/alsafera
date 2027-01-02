@@ -1,7 +1,7 @@
 // ============================================================
 // المساعد الذكي الشامل - بوابة منطقة السفيرة الرقمية (بدون API)
-// + 35+ نية بديهية وعامية وفصحى + فحص حيّ لدوام الدوائر
-// + بحث متكامل في جداول Supabase + تفكير (1ث / 10 أحرف) + كتابة حرفاً بحرف
+// محصّن أمنياً + أعمدة محددة فقط + نصيحة اليوم + 4 أرقام للتتبّع
+// + تفكير (1 ثانية لكل 10 أحرف) + كتابة حرفاً بحرف
 // ============================================================
 (function () {
   if (document.getElementById("sf-ai-root")) return;
@@ -13,7 +13,12 @@
       .replace(/&/g, "&amp;")
       .replace(/</g, "&lt;")
       .replace(/>/g, "&gt;")
-      .replace(/"/g, "&quot;");
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  const safeTel = (phone) =>
+    String(phone ?? "")
+      .replace(/[\u0660-\u0669]/g, (d) => String(d.charCodeAt(0) - 0x0660))
+      .replace(/[^0-9+]/g, "");
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
   const getRoot = () => {
@@ -33,7 +38,6 @@
     "the", "is", "are", "how", "what", "where", "when", "in", "of", "to", "can", "you", "do"
   ]);
 
-  // مرادفات اللهجة العامية والفصحى
   const SYNONYMS = {
     ضو: "كهربا", امبير: "كهربا", تقنين: "كهربا", قطع: "كهربا", وصل: "كهربا", كهرباء: "كهربا",
     مي: "مياه", ميه: "مياه", حنفيه: "مياه", ضخ: "مياه", خزان: "مياه",
@@ -111,10 +115,9 @@
     return score / queryTokens.length;
   }
 
-  // فحص حيّ لحالة دوام الدوائر (الأحد-الخميس 8:00 - 16:00)
   function getOfficeStatusLive() {
     const now = new Date();
-    const day = now.getDay(); // 0=الأحد .. 5=الجمعة, 6=السبت
+    const day = now.getDay();
     const hr = now.getHours();
     const isWeekend = day === 5 || day === 6;
     const isOpen = !isWeekend && hr >= 8 && hr < 16;
@@ -132,15 +135,33 @@
 
   const WISDOMS = [
     "قال المتنبي: «عَلى قَدرِ أَهلِ العَزمِ تَأتي العَزائِمُ، وَتَأتي عَلى قَدرِ الكِرامِ المَكارِمُ».",
-    "«من جدّ وجد، ومن زرع حصد، ومن سار على الدرب وصل».",
+    "قال المتنبي: «إذا غامَرتَ في شَرَفٍ مَرومٍ، فَلا تَقنَع بِما دونَ النُجومِ».",
     "«خير الناس أنفعهم للناس» — خدمة المجتمع تبدأ بمبادرة صادقة.",
-    "«لا تؤجّل عمل اليوم إلى الغد، فالوقت أثمن ما تملك»."
+    "«من جدّ وجد، ومن زرع حصد، ومن سار على الدرب وصل»."
   ];
 
-  // ذاكرة مؤقتة لبيانات Supabase
+  const DAILY_TIPS = [
+    { ar: "💡 نصيحة تقنية: التقط لقطة شاشة للرقم المرجعي فور إرسال أي شكوى، لتتمكن من تتبع الرد وتقييم الخدمة بسهولة.", en: "💡 Tech Tip: Screenshot your reference code right after submitting a complaint to easily track updates." },
+    { ar: "⚡ نصيحة كهربائية: افصل الأجهزة الحساسة عند انقطاع الكهرباء أو استخدم جهاز تأخير زمني لحمايتها عند عودة التيار.", en: "⚡ Power Tip: Use delay protectors or unplug sensitive devices during outages to prevent surge damage." },
+    { ar: "💧 نصيحة مائية: نظّف خزان مياه الشرب كل 4 إلى 6 أشهر وأحكم إغلاق غطائه لمنع الغبار والطحالب.", en: "💧 Water Tip: Clean your water tank every 4–6 months and keep its lid tightly sealed." },
+    { ar: "🪪 نصيحة للوثائق: احتفظ بصور واضحة لهويتك ودفتر العائلة والوثائق الرسمية في مجلد آمن على هاتفك لتسهيل استخراج بدل الضائع عند الحاجة.", en: "🪪 Document Tip: Keep clear digital copies of your ID and Family Book in a secure folder on your phone." },
+    { ar: "🔒 نصيحة أمان رقمي: لا تشارك أبداً رمز التحقق (OTP) أو كلمة سرك مع أي شخص؛ الجهات الرسمية لا تطلبها مطلقاً.", en: "🔒 Security Tip: Never share SMS OTP codes or passwords; official offices will never ask for them." },
+    { ar: "📢 نصيحة ضد الشائعات: قبل إعادة إرسال أي خبر عاجل على واتساب، تحقّق منه خلال ثوانٍ في «المركز الإعلامي» بالبوابة.", en: "📢 Fact-Check Tip: Before forwarding urgent WhatsApp rumors, verify them in the portal Media Center." },
+    { ar: "🔥 نصيحة سلامة: عند شم رائحة غاز، لا تضغط أي مفتاح كهرباء؛ افتح النوافذ وأغلق الأسطوانة فوراً.", en: "🔥 Safety Tip: If you smell gas, never touch light switches; open windows and shut the valve immediately." },
+    { ar: "💊 نصيحة صحية: اتصل بالصيدلية المناوبة من دليل البوابة قبل الخروج ليلاً للتأكد من توفر الدواء المطلوب.", en: "💊 Health Tip: Call the on-duty pharmacy from the portal before heading out at night to confirm stock." },
+    { ar: "📍 نصيحة للشكاوى: تفعيل الموقع (GPS) وإرفاق صورة نهارية واضحة يختصر وقت وصول ورشة الصيانة إلى النصف.", en: "📍 Complaint Tip: Pinning your GPS location and attaching a clear photo cuts repair response time in half." },
+    { ar: "☀️ نصيحة طاقة شمسية: ضع البطاريات في مكان جيد التهوية بعيداً عن الشمس والمواد القابلة للاشتعال، وتفقّد الأقطاب شهرياً.", en: "☀️ Solar Tip: Keep batteries ventilated, shaded, and away from flammable items, and inspect terminals monthly." },
+    { ar: "🌿 نصيحة بيئية: إلقاء القمامة في أكياس مغلقة داخل الحاويات وعدم حرق البلاستيك يحمي صحة أطفال الحي.", en: "🌿 Eco Tip: Bag trash tightly in designated bins and avoid burning plastic to protect neighborhood air." },
+    { ar: "❄️ نصيحة شتوية: غلّف أنابيب المياه المكشوفة على السطح قبل ليالي الصقيع لحمايتها من التجمّد والانفجار.", en: "❄️ Winter Tip: Insulate exposed rooftop water pipes before freezing nights to prevent bursts." },
+    { ar: "📱 نصيحة للبوابة: ثبّت البوابة على شاشة هاتفك الرئيسية لتعمل كتطبيق وتفتح أرقام الطوارئ حتى عند انقطاع الإنترنت.", en: "📱 App Tip: Install the portal on your home screen so emergency numbers remain accessible offline." },
+    { ar: "🛒 نصيحة للمستهلك: تحقّق دائماً من تاريخ الانتهاء وسلامة المعلّبات، وبلّغ فوراً عن أي مخالفة تموينية عبر البوابة.", en: "🛒 Consumer Tip: Always check expiry dates and report expired goods through the Complaints page." },
+    { ar: "🚗 نصيحة مرورية: خفّف السرعة قرب المدارس والأحياء السكنية، وتفحّص إضاءة المركبة قبل القيادة ليلاً.", en: "🚗 Road Tip: Slow down near schools and residential areas, and inspect headlights before night driving." }
+  ];
+
+  // ذاكرة مؤقتة بأعمدة محددة فقط (البند #17)
   const CACHE = {
     loaded: false, faqs: [], utilities: [], pharmacies: [], emergency: [],
-    villages: [], bakeries: [], lostfound: [], news: [], markers: [], settings: {}
+    villages: [], bakeries: [], lostfound: [], news: [], markers: []
   };
 
   async function ensureDataLoaded() {
@@ -148,17 +169,16 @@
     const sb = window.portalSupabase;
     if (!sb) { CACHE.loaded = true; return; }
     try {
-      const [f, u, p, e, v, b, l, n, m, s] = await Promise.all([
-        sb.from("faqs").select("*").eq("is_active", true).order("sort_order"),
-        sb.from("utility_schedules").select("*"),
-        sb.from("pharmacies").select("*").order("is_on_duty_today", { ascending: false }),
-        sb.from("emergency_contacts").select("*").eq("is_active", true).order("sort_order"),
-        sb.from("villages_mukhtars").select("*"),
-        sb.from("bakeries_transit").select("*"),
-        sb.from("lost_found").select("*").eq("status", "open").limit(15),
-        sb.from("news_posts").select("id,title,title_en,type,summary,summary_en,published_at").order("published_at", { ascending: false }).limit(10),
-        sb.from("map_markers").select("*").eq("is_active", true),
-        sb.from("site_settings").select("key,value")
+      const [f, u, p, e, v, b, l, n, m] = await Promise.all([
+        sb.from("faqs").select("category,question_ar,answer_ar,question_en,answer_en").eq("is_active", true).order("sort_order"),
+        sb.from("utility_schedules").select("utility_type,area_name,area_name_en,schedule_text,schedule_text_en"),
+        sb.from("pharmacies").select("name,name_en,address,address_en,phone,is_on_duty_today,shift_date").order("is_on_duty_today", { ascending: false }),
+        sb.from("emergency_contacts").select("title,title_en,phone").eq("is_active", true).order("sort_order"),
+        sb.from("villages_mukhtars").select("village_name,village_name_en,subdistrict,mukhtar_name,phone"),
+        sb.from("bakeries_transit").select("entry_type,name,name_en,working_hours,location_or_route"),
+        sb.from("lost_found").select("title,title_en,location").eq("status", "open").limit(15),
+        sb.from("news_posts").select("id,title,title_en,summary,summary_en,published_at").order("published_at", { ascending: false }).limit(10),
+        sb.from("map_markers").select("name,name_en,category,description,lat,lng").eq("is_active", true)
       ]);
       CACHE.faqs = f.data || [];
       CACHE.utilities = u.data || [];
@@ -169,14 +189,12 @@
       CACHE.lostfound = l.data || [];
       CACHE.news = n.data || [];
       CACHE.markers = m.data || [];
-      (s.data || []).forEach((r) => (CACHE.settings[r.key] = r.value));
       CACHE.loaded = true;
-    } catch (err) {
-      console.warn("Assistant cache load error:", err);
+    } catch (_) {
+      CACHE.loaded = true;
     }
   }
 
-  // قاعدة الأسئلة البديهية والتفاعلية (سهلة التوسيع مستقبلاً)
   const BUILT_IN_INTENTS = [
     {
       test: /(السلام عليكم|مرحبا|اهلا|اهلين|هلا|صباح الخير|صباح النور|مساء الخير|مساء النور|هاي|هلو|^hi$|^hello$|good morning|good evening)/,
@@ -234,7 +252,14 @@
       reply: () => ({ text: tr("في أمان الله، أنا موجود هنا متى ما احتجت أي معلومة أو خدمة.", "Goodbye! Come back anytime you need help.") })
     },
     {
-      test: /(حكمه|مثل|نصيحه|شعر|بيت شعر|زهقان|ملل|quote|wisdom)/,
+      test: /(نصيحه|نصائح|ارشاد|توعيه|نصيحه اليوم|عطيني نصيحه|tip|advice)/,
+      reply: () => {
+        const pick = DAILY_TIPS[Math.floor(Math.random() * DAILY_TIPS.length)];
+        return { text: tr(pick.ar, pick.en) };
+      }
+    },
+    {
+      test: /(حكمه|مثل|شعر|بيت شعر|زهقان|ملل|quote|wisdom)/,
       reply: () => ({ text: WISDOMS[Math.floor(Math.random() * WISDOMS.length)] })
     },
     {
@@ -266,7 +291,7 @@
     {
       test: /(سري|خصوصيه|حدا بيشوف|اسمي بيظهر|امان|بياناتي|privacy|anonymous|secret)/,
       reply: () => ({
-        text: tr("بياناتك ورقم هاتفك سرّية ومحمية تماماً؛ لا يراها أي زائر، وتُستخدم فقط من قِبل الموظف المختص لمتابعة شكواك، ولا يمكن تتبّع الطلب إلا بالرقم المرجعي وآخر رقمين من هاتفك.", "Your data and phone number are strictly confidential and accessible only to authorized staff."),
+        text: tr("بياناتك ورقم هاتفك سرّية ومحمية تماماً؛ لا يراها أي زائر، وتُستخدم فقط من قِبل الموظف المختص لمتابعة شكواك، ولا يمكن تتبّع الطلب إلا بالرقم المرجعي وآخر 4 أرقام من هاتفك.", "Your data and phone number are strictly confidential and accessible only to authorized staff; tracking requires your reference code and the last 4 phone digits."),
         link: { url: ROOT + "privacy.html", label: tr("سياسة الخصوصية", "Privacy Policy") }
       })
     },
@@ -287,7 +312,7 @@
     {
       test: /(تقييم|نجوم|اقيم|رايي بالخدمه|rate|stars|feedback)/,
       reply: () => ({
-        text: tr("عند إغلاق شكواك بحالة «تم الحل»، افتح صفحة «تتبّع طلبك» وأدخل الرقم المرجعي وآخر رقمين من هاتفك، وستظهر لك نجوم التقييم (1 إلى 5) لإرسال رأيك.", "Once your complaint is resolved, open Track Request with your code and last 2 phone digits to submit a 1–5 star rating."),
+        text: tr("عند إغلاق شكواك بحالة «تم الحل»، افتح صفحة «تتبّع طلبك» وأدخل الرقم المرجعي وآخر 4 أرقام من هاتفك، وستظهر لك نجوم التقييم (1 إلى 5) لإرسال أو تعديل رأيك.", "Once your complaint is resolved, open Track Request with your code and last 4 phone digits to submit or update a 1–5 star rating."),
         link: { url: ROOT + "track.html", label: tr("صفحة التتبّع والتقييم", "Track & Rate") }
       })
     },
@@ -326,7 +351,7 @@
     {
       test: /(لوحه الاداره|داشبورد|تسجيل دخول|ادمن|موظف|admin|dashboard|login)/,
       reply: () => ({
-        text: tr("لوحة الإدارة والعمليات (admin.html) مخصّصة فقط لموظفي ومدراء منطقة السفيرة المخوّلين بحسابات رسمية. أما المواطن فلا يحتاج إلى أي تسجيل دخول لاستخدام جميع خدمات البوابة.", "The Admin Dashboard (admin.html) is restricted to authorized staff. Citizens do not need an account to use any portal service.")
+        text: tr("لوحة الإدارة والعمليات مخصّصة فقط لموظفي ومدراء منطقة السفيرة المخوّلين بحسابات رسمية. أما المواطن فلا يحتاج إلى أي تسجيل دخول لاستخدام جميع خدمات البوابة.", "The Admin Dashboard is restricted to authorized staff. Citizens do not need an account to use any portal service.")
       })
     },
     {
@@ -393,7 +418,6 @@
     }
   ];
 
-  // محرك توليد الإجابة الشامل
   async function generateAnswer(rawQuestion) {
     await ensureDataLoaded();
     const qNorm = normalize(rawQuestion);
@@ -411,8 +435,7 @@
       if (res !== null) return { text: tr(`الناتج هو: ${res}`, `The result is: ${res}`) };
     }
 
-    // 2. البيانات الحيّة المباشرة من Supabase (أولوية قصوى للبيانات المتغيرة يومياً)
-    // أ) الكهرباء والمياه
+    // 2. البيانات الحيّة المباشرة من Supabase
     if (/(كهربا|تقنين|تغذيه|ضو|امبير|مياه|ميه|مي |ضخ|حنفيه|power|electric|water)/.test(qNorm)) {
       const wantElec = /(كهربا|تقنين|تغذيه|ضو|امبير|power|electric)/.test(qNorm);
       const wantWater = /(مياه|ميه|مي |ضخ|حنفيه|water)/.test(qNorm);
@@ -428,7 +451,6 @@
       }
     }
 
-    // ب) الصيدلية المناوبة
     if (/(صيدلي|دوا|مناوب|pharmac)/.test(qNorm)) {
       const todayStr = new Date().toISOString().slice(0, 10);
       const duty = CACHE.pharmacies.filter((p) => p.is_on_duty_today || p.shift_date === todayStr);
@@ -442,11 +464,16 @@
       }
     }
 
-    // ج) أرقام الطوارئ
     if (/(طواري|اسعاف|اطفا|دفاع مدني|شرطه|امن|حريق|مشفى|رقم الطواري|emergency|ambulance|fire|police)/.test(qNorm)) {
       const list = CACHE.emergency.slice(0, 5);
       if (list.length) {
-        const lines = list.map((e) => `• <strong>${esc(tr(e.title, e.title_en))}</strong>: <a href="tel:${esc(e.phone)}" dir="ltr" style="color:#054239;font-weight:700">${esc(e.phone)}</a>`);
+        const lines = list.map((e) => {
+          const tel = safeTel(e.phone);
+          const phoneHtml = tel
+            ? `<a href="tel:${encodeURIComponent(tel)}" dir="ltr" style="color:#054239;font-weight:700">${esc(e.phone)}</a>`
+            : `<bdi dir="ltr">${esc(e.phone)}</bdi>`;
+          return `• <strong>${esc(tr(e.title, e.title_en))}</strong>: ${phoneHtml}`;
+        });
         return {
           html: `${tr("أرقام الطوارئ المباشرة في منطقة السفيرة:", "Al-Safira Emergency Numbers:")}<br>${lines.join("<br>")}`,
           link: { url: ROOT + "emergency.html", label: tr("كل أرقام الطوارئ", "All Emergency Contacts") }
@@ -454,7 +481,6 @@
       }
     }
 
-    // د) المفقودات
     if (/(مفقود|ضايع|ضاع|لقيت|موجود|هويه ضايعه|جواز ضايع|lost|found)/.test(qNorm)) {
       const list = CACHE.lostfound.slice(0, 3);
       const extra = list.length ? "<br>" + list.map((x) => `• <strong>${esc(tr(x.title, x.title_en))}</strong> (${esc(x.location || "السفيرة")})`).join("<br>") : "";
@@ -464,7 +490,6 @@
       };
     }
 
-    // هـ) الأفران والمواصلات
     if (/(فرن|افران|خبز|ربطه|كراج|مواصلات|باص|سرفيس|حلب|bakery|transit|bus)/.test(qNorm)) {
       const wantBakery = /(فرن|افران|خبز|ربطه|bakery)/.test(qNorm);
       const wantTransit = /(كراج|مواصلات|باص|سرفيس|حلب|transit|bus)/.test(qNorm);
@@ -478,7 +503,6 @@
       }
     }
 
-    // و) القرى والمخاتير
     if (/(قريه|قرى|مختار|مخاتير|ناحيه|تل عرن|تل حاصل|خناصر|بنان|حاجب|village|mukhtar)/.test(qNorm)) {
       const matched = CACHE.villages.filter((v) => scoreMatch(qTokens, `${v.village_name} ${v.village_name_en} ${v.subdistrict}`) >= 0.7);
       const list = (matched.length ? matched : CACHE.villages).slice(0, 4);
@@ -491,7 +515,6 @@
       }
     }
 
-    // ز) آخر الأخبار والتعميمات
     if (/(اخبار|خبر|تعميم|جديد|اعلان|قرار|news|circular|announcement)/.test(qNorm)) {
       const list = CACHE.news.slice(0, 3);
       if (list.length) {
@@ -503,11 +526,12 @@
       }
     }
 
-    // ح) الخريطة ومواقع الدوائر
     if (/(خريطه|مكان|موقع|عنوان|وين صاير|اتجاهات|map|location|where)/.test(qNorm)) {
-      const matched = CACHE.markers.filter((m) => scoreMatch(qTokens, `${m.name} ${m.name_en} ${m.category} ${m.description}`) >= 0.8).slice(0, 3);
+      const matched = CACHE.markers
+        .filter((m) => Number.isFinite(Number(m.lat)) && Number.isFinite(Number(m.lng)) && scoreMatch(qTokens, `${m.name} ${m.name_en} ${m.category} ${m.description}`) >= 0.8)
+        .slice(0, 3);
       if (matched.length) {
-        const lines = matched.map((m) => `• <strong>${esc(tr(m.name, m.name_en))}</strong> (${esc(m.category)}) — <a href="https://www.google.com/maps/dir/?api=1&destination=${m.lat},${m.lng}" target="_blank" rel="noopener" style="color:#054239;font-weight:700;text-decoration:underline">${tr("الاتجاهات ↗", "Directions ↗")}</a>`);
+        const lines = matched.map((m) => `• <strong>${esc(tr(m.name, m.name_en))}</strong> (${esc(m.category)}) — <a href="https://www.google.com/maps/dir/?api=1&destination=${Number(m.lat)},${Number(m.lng)}" target="_blank" rel="noopener noreferrer" style="color:#054239;font-weight:700;text-decoration:underline">${tr("الاتجاهات ↗", "Directions ↗")}</a>`);
         return {
           html: `${tr("المواقع المطابقة على خريطة السفيرة:", "Matching map locations:")}<br>${lines.join("<br>")}`,
           link: { url: ROOT + "index.html#site-map-title", label: tr("خريطة السفيرة التفاعلية", "Interactive Map") }
@@ -515,7 +539,7 @@
       }
     }
 
-    // 3. البحث الذكي في جدول الأسئلة الشائعة (faqs) أولاً إذا كان التطابق عالياً
+    // 3. البحث في الأسئلة الشائعة (faqs) عند التطابق العالي
     let bestFaq = null, bestFaqScore = 0;
     for (const f of CACHE.faqs) {
       const combined = `${f.category} ${f.question_ar} ${f.answer_ar} ${f.question_en} ${f.answer_en}`;
@@ -529,7 +553,7 @@
       };
     }
 
-    // 4. فحص قائمة الأسئلة البديهية والتفاعلية المدمجة
+    // 4. فحص الأسئلة البديهية والنصائح
     for (const item of BUILT_IN_INTENTS) {
       if (item.test.test(qNorm)) return item.reply();
     }
@@ -563,12 +587,12 @@
     }
     if (/(تتبع|متابعه|رقم مرجعي|حاله الطلب|وين صارت شكواي|track)/.test(qNorm)) {
       return {
-        text: tr("ادخل الرقم المرجعي وآخر رقمين من هاتفك في صفحة التتبّع لمعرفة حالة طلبك والرد الرسمي.", "Enter your reference code and last 2 phone digits on the Track Request page."),
+        text: tr("ادخل الرقم المرجعي وآخر 4 أرقام من هاتفك في صفحة التتبّع لمعرفة حالة طلبك والرد الرسمي.", "Enter your reference code and last 4 phone digits on the Track Request page."),
         link: { url: ROOT + "track.html", label: tr("تتبّع طلبك", "Track Request") }
       };
     }
 
-    // 7. في حال عدم وجود مطابقة: اقتراح أسئلة ذكية قابلة للنقر
+    // 7. في حال عدم وجود مطابقة
     return {
       html: tr(
         "لم أجد إجابة دقيقة لهذا السؤال حالياً، لكن يمكنك البحث في البوابة أو تجربة أحد المواضيع الشائعة أدناه:",
@@ -582,7 +606,6 @@
     };
   }
 
-  // الكتابة حرفاً بحرف دون كسر وسوم HTML
   async function typeHtmlNodes(sourceNode, targetParent, speedMs, scrollEl) {
     for (const child of Array.from(sourceNode.childNodes)) {
       if (child.nodeType === Node.TEXT_NODE) {
@@ -678,8 +701,8 @@
 
   function renderChips() {
     const items = isEn()
-      ? ["Are offices open now?", "Electricity & Water", "On-Duty Pharmacy", "Emergency Numbers", "Submit Complaint", "Latest News"]
-      : ["الدوائر مفتوحة الآن؟", "جدول الكهرباء والمياه", "الصيدلية المناوبة اليوم", "أرقام الطوارئ", "كيف أقدم شكوى؟", "آخر الأخبار"];
+      ? ["Tip of the Day", "Are offices open now?", "Electricity & Water", "On-Duty Pharmacy", "Emergency Numbers", "Submit Complaint"]
+      : ["نصيحة اليوم", "الدوائر مفتوحة الآن؟", "جدول الكهرباء والمياه", "الصيدلية المناوبة اليوم", "أرقام الطوارئ", "كيف أقدم شكوى؟"];
     chipsBox.innerHTML = items.map((q) => `<button type="button" class="sf-ai-chip">${esc(q)}</button>`).join("");
     chipsBox.querySelectorAll(".sf-ai-chip").forEach((c) => c.addEventListener("click", () => handleSend(c.textContent)));
   }
@@ -702,7 +725,6 @@
     addStaticMessage("user", q);
     input.value = "";
 
-    // التفكير: ثانية واحدة لكل 10 أحرف (بحد أدنى ثانية واحدة)
     const thinkMs = Math.max(1000, Math.round((q.length / 10) * 1000));
     const botDiv = document.createElement("div");
     botDiv.className = "sf-msg sf-msg-bot";
@@ -712,7 +734,6 @@
 
     const [ans] = await Promise.all([generateAnswer(q), sleep(thinkMs)]);
 
-    // الكتابة حرفاً بحرف
     const temp = document.createElement("div");
     if (ans.html) temp.innerHTML = ans.html;
     else temp.textContent = ans.text || "";
